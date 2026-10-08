@@ -1,0 +1,677 @@
+<script>
+/* ═════════ Apps Script 연결 ═════════ */
+// CFG는 Index.html에서 서버가 넣어 준다: {ai, showNotes}
+let AI_ON=!!(window.CFG&&CFG.ai);
+const newSid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const SES={code:null,test:false,sid:null,startedAt:null,finishedAt:null,save:"idle"};
+const server=(fn,arg)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](arg));
+function startSession(){SES.sid=newSid();SES.startedAt=new Date().toISOString();SES.finishedAt=null;SES.save="idle";SES.midSaved=false}
+
+/* ═════════ 읽기 명세 ═════════ */
+const Q={1:[1,0,0,0],2:[0,1,0,0],3:[0,0,1,0],4:[0,0,0,1],5:[1,1,0,0],6:[0,0,1,1],7:[1,0,0,1],8:[0,0,1,1],9:[1,1,1,0]};
+const ATTR=[
+ {code:"A1",name:"몇 가지를 설명하는지 세기",good:"두 대상을 견준 글과 한 대상을 다룬 글을 잘 갈랐어요.",act:"글을 읽기 전에 ‘무엇에 대해 설명하나?’부터 세어 보세요."},
+ {code:"A2",name:"같은 점·다른 점을 알리는 말 찾기",good:"‘반면에’, ‘둘 다’ 같은 말을 찾아 같은 점과 다른 점을 갈랐어요.",act:"‘그러나·반면에·둘 다’ 같은 말에 표시하며 읽어 보세요."},
+ {code:"A3",name:"차례를 알리는 말 찾기",good:"‘먼저·다음으로’를 따라 단계를 차례대로 짚었어요.",act:"‘먼저·다음으로·마지막으로’를 따라 단계를 하나씩 짚어 보세요."},
+ {code:"A4",name:"순서를 바꿔도 되는지 따져 보기",good:"순서를 바꿔도 되는 글과 안 되는 글을 잘 갈랐어요.",act:"‘이 순서를 바꾸면 내용이 틀어질까?’ 물어보세요."}];
+const M2={code:"M2",a:null,line:"글 일부의 까닭 문장에 끌려 글 전체를 원인과 결과로 본 적이 있어요."};
+const A1E=t=>({code:"A1 오류",a:0,line:t});
+const MIS={
+ "5:seq":{code:"M5",a:0,line:"한 문장에 나온 차례에 끌려 견주는 글을 순서 글로 본 적이 있어요."},
+ "5:list":{code:"M1",a:0,line:"두 가지를 견준 글을 한 가지 특징을 늘어놓은 글로 읽은 적이 있어요."},"5:cause":M2,
+ "6:cmp":A1E("한 가지 과정을 설명한 글에서 견줄 대상을 찾으려 한 적이 있어요."),
+ "6:list":{code:"A4 오류",a:3,line:"순서를 바꿀 수 없는 과정을 특징을 늘어놓은 글로 본 적이 있어요."},"6:cause":M2,
+ "7:cmp":A1E("한 가지를 설명한 글에서 견줄 대상을 찾으려 한 적이 있어요."),
+ "7:seq":{code:"M3",a:3,line:"‘첫째·둘째’가 나온 글을 순서 글로 고른 적이 있어요."},"7:cause":M2,
+ "8:cmp":A1E("한 가지를 설명한 글에서 견줄 대상을 찾으려 한 적이 있어요."),
+ "8:seq":{code:"M4",a:3,line:"‘먼저·마지막으로’가 나온 글을 순서 글로 고른 적이 있어요."},"8:cause":M2,
+ "9:seq1":A1E("두 과정을 견준 글을 한 과정의 차례로만 본 적이 있어요."),
+ "9:table":{code:"A3 미반영",a:2,line:"두 과정을 견준 글에서 차례를 함께 담지 못했어요."},
+ "9:list":{code:"M1",a:0,line:"두 과정을 견준 글을 특징을 늘어놓은 글로 읽은 적이 있어요."},"9:cause":M2};
+const OPTS=[{k:"cmp",t:"두 대상의 같은 점과 다른 점을 견주어 설명했다."},{k:"seq",t:"일이 일어나는 차례에 따라 설명했다."},{k:"list",t:"한 대상의 특징을 하나씩 늘어놓아 설명했다."},{k:"cause",t:"어떤 일이 일어난 까닭과 결과를 설명했다."}];
+const NAME={cmp:"비교·대조",seq:"순서",list:"열거"};
+const GL={table:'<span class="gl tbl"><i></i><i></i><i></i><i></i></span>',seq1:'<span class="gl seq"><i></i><b>→</b><i></i><b>→</b><i></i></span>',
+ seq2:'<span class="gl col"><span class="gl seq"><i></i><b>→</b><i></i><b>→</b><i></i></span><span class="gl seq"><i></i><b>→</b><i></i><b>→</b><i></i></span></span>',
+ list:'<span class="gl col lst"><i></i><i></i><i></i></span>',cause:'<span class="gl seq"><i></i><b>→</b><i></i></span>'};
+const NUM="①②③④⑤";
+
+const ITEMS={
+1:{set:"A",kind:"single",q:"이 글이 설명하는 대상은 몇 가지인가요?",title:"바다의 두 동물",
+ text:`<p>고래는 바다에 사는 커다란 동물입니다. 고래는 새끼를 낳아 젖을 먹여 기릅니다.</p><p>상어는 바다에 사는 물고기입니다. 상어는 날카로운 이빨이 여러 줄로 나 있습니다.</p>`,
+ opts:[{k:"a",t:"고래 한 가지"},{k:"b",t:"고래와 상어 두 가지"},{k:"c",t:"고래, 상어, 바다 세 가지"}],ans:"b"},
+2:{set:"A",kind:"single",q:"밑줄 친 두 문장은 무엇을 말하고 있나요?",guide:"그렇게 알 수 있는 말도 함께 고르세요.",title:"개미와 벌의 집",
+ text:`<p>개미와 벌은 모두 무리를 지어 삽니다. <span class="u">개미는 땅속에 집을 짓습니다. 반면에 벌은 나무 구멍이나 바위틈에 집을 짓습니다.</span></p>`,
+ opts:[{k:"a",t:"같은 점 · ‘집을’"},{k:"b",t:"같은 점 · ‘반면에’"},{k:"c",t:"다른 점 · ‘반면에’"},{k:"d",t:"다른 점 · ‘땅속에’"}],ans:"c"},
+3:{set:"A",kind:"multi",q:"일의 차례를 알려 주는 말을 모두 고르세요.",guide:"알맞은 말을 모두 누른 뒤 제출하세요.",title:"씨앗 심기",
+ text:`<p>먼저 화분에 흙을 담습니다. 다음으로 씨앗을 심고 흙을 살짝 덮습니다. 그런 다음 물을 듬뿍 줍니다. 마지막으로 햇빛이 잘 드는 곳에 둡니다.</p>`,
+ words:["먼저","화분에","다음으로","살짝","그런 다음","듬뿍","마지막으로"],ans:["먼저","다음으로","그런 다음","마지막으로"]},
+4:{set:"A",kind:"single",q:"순서를 바꾸면 내용이 틀어지는 목록을 고르세요.",title:"두 가지 목록",
+ text:`<div class="box"><div class="ttl">가. 라면 끓이기</div><ol class="lst"><li>물을 끓인다</li><li>면과 수프를 넣는다</li><li>4분 더 끓인다</li></ol></div><div class="box"><div class="ttl">나. 운동의 좋은 점</div><ol class="lst"><li>몸이 튼튼해진다</li><li>기분이 좋아진다</li><li>잠을 잘 잔다</li></ol></div>`,
+ opts:[{k:"a",t:"가만"},{k:"b",t:"나만"},{k:"c",t:"가와 나 둘 다"},{k:"d",t:"둘 다 아니다"}],ans:"a"},
+5:{set:"B",kind:"struct",ans:"cmp",title:"개구리와 두꺼비",need:3,sigTotal:5,organize:"cmp",
+ sigHint:"같은 점이나 다른 점을 견줄 때 쓰는 말",sigExplain:"‘모두·둘 다’는 같은 점을, ‘그러나·~지만·반면에’는 다른 점을 알려 주는 신호예요.",
+ text:`<p>연못가에서 자주 만나는 개구리와 두꺼비는 <span class="sig" data-s="모두">모두</span> 양서류입니다. <span class="sig" data-s="둘 다">둘 다</span> 물속에 낳은 알에서 깨어나 올챙이 시절을 거친 뒤 땅으로 올라옵니다.</p>
+<p><span class="sig" data-s="그러나">그러나</span> 생김새를 자세히 보면 두 동물은 꽤 다릅니다. 개구리는 피부가 매끄럽고 <span class="word">촉촉하</span><span class="sig" data-s="~지만">지만</span>, 두꺼비는 피부가 울퉁불퉁하고 건조합니다.</p>
+<p>움직이는 모습도 다릅니다. 개구리는 뒷다리가 <span class="word">길어서</span> 멀리 뛰어오릅니다. <span class="sig" data-s="반면에">반면에</span> 두꺼비는 뒷다리가 짧아 엉금엉금 <span class="word">걸어</span> 다닙니다.</p>`,
+ fb:{seq:["차례를 나타내는 말을 찾아볼까요?","‘알 → 올챙이’처럼 차례가 나오는 문장이 있지만 한 문장뿐이에요. ‘그러나’ 앞뒤에 무엇이 있는지 살펴보세요."],
+     list:["대상이 몇 개인지 세어 볼까요?","특징을 늘어놓은 것은 맞아요. 그런데 이 글은 두 대상을 나란히 놓고 말해요."],
+     cause:["‘왜냐하면’, ‘그래서’ 같은 말이 있나요?","‘뒷다리가 길어서 멀리 뛴다’에는 까닭이 있지만 작은 부분이에요. 문단마다 글쓴이가 하는 일은 무엇인가요?"]},
+ cards:[{id:"a",t:"양서류이다",b:"same"},{id:"b",t:"알 → 올챙이로 자란다",b:"same"},{id:"c",t:"피부가 매끄럽고 촉촉하다",b:"frog"},{id:"d",t:"피부가 울퉁불퉁하고 건조하다",b:"toad"},{id:"e",t:"뒷다리가 길어 멀리 뛴다",b:"frog"},{id:"f",t:"뒷다리가 짧아 엉금엉금 걷는다",b:"toad"}],
+ summary:"개구리와 두꺼비는 모두 양서류이고 올챙이 시절을 거치지만, 피부와 뒷다리 생김새가 달라요."},
+6:{set:"B",kind:"struct",ans:"seq",title:"콩이 두부가 되기까지",need:4,sigTotal:5,organize:"seq",
+ sigHint:"일의 차례를 알려 주는 말",sigExplain:"‘먼저 → 다음으로 → 그런 다음 → 이어서 → 마지막으로’가 일의 차례를 이끌어요.",
+ text:`<p>두부는 콩으로 만듭니다. <span class="sig" data-s="먼저">먼저</span> 콩을 <span class="word">하룻밤</span> 물에 담가 불립니다. <span class="sig" data-s="다음으로">다음으로</span> 불린 콩을 곱게 갈아 콩물을 만듭니다.</p>
+<p><span class="sig" data-s="그런 다음">그런 다음</span> 콩물을 끓여 천에 거르면 찌꺼기인 비지는 남고 뽀얀 두유만 빠져나옵니다. <span class="sig" data-s="이어서">이어서</span> 두유에 간수를 넣으면 <span class="word">몽글몽글</span> 엉기기 시작합니다.</p>
+<p><span class="sig" data-s="마지막으로">마지막으로</span> 엉긴 것을 틀에 붓고 눌러 물기를 빼면 <span class="word">네모난</span> 두부가 됩니다.</p>`,
+ fb:{cmp:["견주는 대상이 둘인가요?","콩과 두부가 나오지만 둘을 견주지는 않아요. 콩이 두부로 바뀌어 가는 과정을 따라가 보세요."],
+     list:["순서를 바꾸어도 될까요?","콩을 갈기 전에 두부를 틀에 부을 수 있을까요? 순서를 바꿀 수 없다면 단순히 늘어놓은 것이 아니에요."],
+     cause:["‘그래서’, ‘때문에’가 글을 이끄나요?","‘간수를 넣으면 엉긴다’에는 결과가 있지만 한 부분이에요. 문단 첫머리에 놓인 말들을 살펴보세요."]},
+ cards:[{id:"1",t:"콩을 물에 불린다"},{id:"2",t:"불린 콩을 갈아 콩물을 만든다"},{id:"3",t:"콩물을 끓여 천에 거른다"},{id:"4",t:"두유에 간수를 넣는다"},{id:"5",t:"틀에 붓고 눌러 물기를 뺀다"}],
+ shuffle:["3","5","1","4","2"],summary:"콩을 불려 갈고, 끓여 거른 두유에 간수를 넣은 뒤, 틀에서 굳히면 두부가 돼요."},
+7:{set:"B",kind:"struct",ans:"list",title:"한지의 좋은 점",need:3,sigTotal:4,organize:null,
+ sigHint:"특징을 하나씩 늘어놓을 때 쓰는 말",sigExplain:"‘여러 가지’로 시작해 ‘첫째·둘째·셋째’로 특징을 하나씩 늘어놓았어요. 이 순서는 바꾸어도 뜻이 달라지지 않아요.",
+ text:`<p>우리 전통 종이인 한지에는 <span class="sig" data-s="여러 가지">여러 가지</span> 좋은 점이 있습니다.</p>
+<p><span class="sig" data-s="첫째">첫째</span>, 한지는 질겨서 오래갑니다. 닥나무 껍질의 긴 섬유가 서로 얽혀 있어 쉽게 찢어지지 <span class="word">않습니다</span>.</p>
+<p><span class="sig" data-s="둘째">둘째</span>, 한지는 바람이 잘 통합니다. 그래서 문에 바르면 방 안의 습기를 알맞게 조절해 줍니다.</p>
+<p><span class="sig" data-s="셋째">셋째</span>, 한지는 햇빛을 <span class="word">부드럽게</span> 걸러 줍니다. 창에 바르면 방 안이 은은하게 밝아집니다.</p>`,
+ fb:{cmp:["견주는 대상이 둘인가요?","이 글은 한지 하나만 다뤄요. 다른 종이와 견주는 문장을 찾을 수 있나요?"],
+     seq:["‘첫째·둘째·셋째’의 차례를 바꾸면 어떻게 될까요?","‘셋째’를 맨 앞에 놓아도 내용이 틀려지지 않아요. 차례가 중요한 과정이 아니라, 좋은 점을 하나씩 꼽은 거예요."],
+     cause:["글 전체가 까닭을 밝히고 있나요?","‘그래서 습기를 조절한다’ 같은 문장이 있지만, 글쓴이가 하고 있는 일은 한지의 좋은 점을 하나씩 소개하는 거예요."]}},
+8:{set:"C",kind:"struct",ans:"list",title:"숲이 하는 일",need:3,sigTotal:3,organize:null,
+ sigHint:"글의 짜임을 알려 주는 말",sigExplain:"‘먼저·또한·마지막으로’는 차례처럼 보이지만, 여기서는 숲이 하는 일을 하나씩 꼽을 때 썼어요.",
+ text:`<p>숲은 우리에게 고마운 일을 많이 합니다.</p>
+<p><span class="sig" data-s="먼저">먼저</span>, 숲은 <span class="word">맑은</span> 공기를 만듭니다. 나무가 잎으로 산소를 내보내기 때문입니다.</p>
+<p><span class="sig" data-s="또한">또한</span> 숲은 빗물을 머금어 <span class="word">홍수를</span> 막아 줍니다.</p>
+<p><span class="sig" data-s="마지막으로">마지막으로</span>, 숲은 많은 동물이 살아가는 <span class="word">보금자리</span>가 됩니다.</p>`,
+ fb:{cmp:["견주는 대상이 둘인가요?","이 글은 숲 하나만 다뤄요. 숲과 무엇을 견주는 문장이 있나요?"],
+     seq:["‘먼저·마지막으로’가 있으니 차례 같지요?","그런데 숲이 하는 일의 순서를 바꾸면 내용이 틀려지나요? ‘마지막으로’ 문단을 맨 앞에 놓아 보세요."],
+     cause:["글 전체가 까닭을 밝히고 있나요?","‘산소를 내보내기 때문입니다’는 한 문장의 까닭이에요. 글쓴이가 문단마다 하는 일은 무엇인가요?"]},
+ swap:{q:"‘마지막으로’ 문단을 맨 앞으로 옮겨도 글 내용이 맞을까요?",ans:"yes",
+  ok:"맞아요. 순서를 바꿔도 내용이 틀어지지 않으니, ‘먼저·마지막으로’는 여기서 차례가 아니라 하나씩 꼽는 말이에요.",
+  no:"한번 옮겨 읽어 보세요. ‘숲은 동물의 보금자리가 됩니다’가 맨 앞에 와도 틀린 내용이 되나요? 순서를 바꿔도 된다면 늘어놓은 글이에요."}},
+9:{set:"C",kind:"frame",ans:"seq2",title:"옛날 빨래, 오늘날 빨래",need:4,sigTotal:6,needKinds:true,cmpWords:["모두","그러나","반면에"],
+ sigHint:"견주는 말과 차례를 알리는 말",sigExplain:"‘모두·그러나·반면에’로 두 빨래를 견주고, ‘먼저·다음으로·마지막으로’로 각각의 차례를 말했어요. 그래서 차례 칸 두 줄을 나란히 놓는 틀이 맞아요.",
+ text:`<p>옛날과 오늘날 <span class="sig" data-s="모두">모두</span> 빨래는 더러운 옷을 깨끗하게 하는 일입니다. <span class="sig" data-s="그러나">그러나</span> 빨래하는 과정은 꽤 다릅니다.</p>
+<p>옛날에는 <span class="sig" data-s="먼저">먼저</span> 빨랫감을 이고 <span class="word">냇가로</span> 갔습니다. <span class="sig" data-s="다음으로">다음으로</span> 빨랫돌 위에 옷을 놓고 방망이로 두드렸습니다. <span class="sig" data-s="마지막으로">마지막으로</span> 맑은 물에 헹궈 햇볕에 널었습니다.</p>
+<p><span class="sig" data-s="반면에">반면에</span> 오늘날에는 <span class="sig" data-s="먼저">먼저</span> 세탁기에 빨랫감과 세제를 넣습니다. <span class="sig" data-s="다음으로">다음으로</span> 단추를 누르면 세탁기가 <span class="word">저절로</span> 빨고 헹굽니다. <span class="sig" data-s="마지막으로">마지막으로</span> 건조기에 넣거나 빨래대에 넙니다.</p>`,
+ opts:[{k:"table",t:"같은 점과 다른 점을 적는 표 하나"},{k:"seq1",t:"차례 칸 한 줄"},{k:"seq2",t:"차례 칸 두 줄을 나란히 놓고 견주는 틀"},{k:"list",t:"특징을 적는 항목 목록"},{k:"cause",t:"원인 → 결과 틀"}],
+ fb:{table:["견주는 것은 맞아요.","그런데 이 글은 같은 점·다른 점만이 아니라 빨래하는 차례도 자세히 말해요. 표 하나에 두 가지 차례를 담을 수 있을까요?"],
+     seq1:["차례는 맞아요.","그런데 차례가 하나뿐인가요? 옛날 빨래와 오늘날 빨래, 두 가지 과정을 견주고 있어요."],
+     list:["특징을 하나씩 늘어놓은 글인가요?","‘먼저·다음으로’ 같은 말과 ‘반면에’를 다시 찾아보세요."],
+     cause:["‘그래서’, ‘때문에’가 글을 이끄나요?","이 글은 두 가지 빨래 과정을 견주어 설명해요."]},
+ count:{q:"이 글은 몇 가지를 설명하나요?",opts:[{k:"a",t:"빨래 한 가지"},{k:"b",t:"옛날 빨래와 오늘날 빨래 두 가지"},{k:"c",t:"냇가, 방망이, 세탁기 등 여러 가지"}],ans:"b"}}};
+
+/* ═════════ 쓰기 명세 ═════════ */
+const W_TOPIC="연필과 볼펜이 어떻게 같고 어떻게 다른지 친구에게 알려 주는 글을 쓰려고 해요.";
+const W_FRAMES=[{k:"table",t:"같은 점과 다른 점을 나누어 견주는 틀"},{k:"seq1",t:"일이 일어나는 차례대로 쓰는 틀"},{k:"list",t:"한 대상의 특징을 하나씩 늘어놓는 틀"},{k:"cause",t:"까닭과 결과를 밝히는 틀"}];
+const W_FRAME_FB={seq1:["무엇을 하는 차례를 알려 주는 글인가요?","연필과 볼펜을 쓰는 차례가 아니라, 두 도구가 어떻게 같고 다른지 알려 주는 글이에요."],
+ list:["대상이 몇 가지인가요?","연필 하나, 볼펜 하나, 두 대상을 함께 다뤄요. 두 대상을 견줄 틀이 필요해요."],
+ cause:["어떤 일의 까닭을 밝히는 글인가요?","이 글은 두 도구를 견주어 알려 주는 글이에요."]};
+const W_CARDS={
+ c1:{t:"연필과 볼펜은 우리가 글씨를 쓸 때 가장 많이 쓰는 도구입니다."},
+ c2:{t:"연필과 볼펜은 {b1} 손에 쥐고 종이에 글씨를 씁니다."},
+ c3:{t:"두 도구는 모두 가늘고 길쭉해서 필통에 쏙 들어갑니다."},
+ c4:{t:"연필은 흑연으로 쓰기 때문에 지우개로 지울 수 있습니다.",who:"pencil"},
+ c5:{t:"{b2} 볼펜은 잉크로 쓰기 때문에 잘 지워지지 않습니다.",who:"pen"},
+ c6:{t:"연필은 쓰다 보면 심이 닳아서 깎아 주어야 합니다.",who:"pencil"},
+ c7:{t:"{b3} 볼펜은 깎지 않고 잉크가 다 떨어질 때까지 씁니다.",who:"pen"},
+ c8:{t:"이처럼 연필과 볼펜은 쓰임은 비슷하지만 특징이 달라서, 상황에 맞게 골라 쓰면 좋습니다."},
+ c9:{t:"먼저 연필깎이에 연필을 넣고 손잡이를 돌립니다."}};
+const W_ORDER=["c6","c1","c9","c3","c5","c8","c2","c7","c4"];
+const PARTNER={c4:"c5",c6:"c7"};
+const W_CHIPS=["둘 다","반면에","그러나","먼저","그래서"];
+const W_BLANK_OK={b1:["둘 다"],b2:["반면에","그러나"],b3:["반면에","그러나"]};
+const W_CHIP_FB={"먼저":"‘먼저’는 일의 차례를 알리는 말이에요.","그래서":"‘그래서’는 까닭과 결과를 잇는 말이에요.","둘 다":"‘둘 다’는 같은 점을 말할 때 써요.","반면에":"‘반면에’는 다른 점을 말할 때 써요.","그러나":"‘그러나’는 앞과 다른 내용을 이어요."};
+
+/* ═════════ 말하기 명세 ═════════ */
+const T_GREET="안녕! 나는 궁금이야. 연필이랑 볼펜, 둘 다 글씨 쓰는 거잖아. 그런데 뭐가 같고 뭐가 달라? 설명해 줄래?";
+const T_MAX=3;
+
+/* ═════════ 상태 ═════════ */
+const freshResp=()=>{const r={};for(const id in ITEMS){const it=ITEMS[id];r[id]={choice:null,first:null,multi:new Set(),tries:[],hits:new Set(),missed:new Set(),misses:0,started:false,skipped:false,swap:null,count:null,pick:null,ms:0,mainStart:null,firstMs:null,placed:it.organize==="cmp"?{same:[],frog:[],toad:[]}:[]}}return r};
+const freshW=()=>({frame:[],place:{},checks:0,checked:null,blanks:{b1:null,b2:null,b3:null},bChecks:0,bChecked:null,sel:null});
+const freshT=()=>({turns:[],draft:"",busy:false,err:null,evalRes:null,evalBusy:false,micTip:""});
+const fresh=()=>({pos:0,predB:null,predC:null,resp:freshResp(),rules:null,agree:null,teacher:false,example:false,notes:false,W:freshW(),T:freshT()});
+let S=fresh();
+const R=id=>S.resp[id];
+
+function screens(){
+ const s=[{k:"intro"}];[1,2,3,4].forEach(id=>s.push({k:"single",id}));
+ s.push({k:"trans"},{k:"pred",set:"B"});
+ [5,6,7].forEach(id=>{s.push({k:"solve",id},{k:"evid",id});if(ITEMS[id].organize)s.push({k:"org",id})});
+ s.push({k:"reflectB"},{k:"pred",set:"C"},{k:"solve",id:8},{k:"evid",id:8});
+ if(S.rules&&S.rules.a1)s.push({k:"count",id:9});
+ s.push({k:"solve",id:9},{k:"evid",id:9});
+ s.push({k:"wFrame"},{k:"wPlace"},{k:"wBlank"},{k:"wDone"},{k:"talk"},{k:"final"});return s}
+const cur=()=>screens()[S.pos];
+const secOf=sc=>sc.k==="final"?"result":sc.k.startsWith("w")?"write":sc.k==="talk"?"talk":"read";
+
+/* ═════════ 읽기 진단 ═════════ */
+function firstOk(id){const it=ITEMS[id],r=R(id);if(it.kind==="single"||it.kind==="multi")return r.first;if(!r.tries.length)return null;return r.tries[0]===it.ans}
+function misOf(id){const it=ITEMS[id],r=R(id);if(it.kind==="single"||it.kind==="multi"||!r.tries.length||r.tries[0]===it.ans)return null;return MIS[id+":"+r.tries[0]]||null}
+function diagnose(ids){
+ const X={};ids.forEach(id=>{const v=firstOk(id);if(v!==null)X[id]=v?1:0});
+ const ev=ids.map(misOf).filter(m=>m&&m.a!==null).map(m=>m.a);
+ const all=[];for(let p=0;p<16;p++){const al=[(p>>3)&1,(p>>2)&1,(p>>1)&1,p&1];let d=0;
+  for(const id in X){const eta=Q[id].every((q,k)=>!q||al[k])?1:0;d+=Math.abs(X[id]-eta)}
+  all.push({al,d,cons:ev.filter(a=>al[a]===0).length})}
+ const minD=Math.min(...all.map(x=>x.d));let tied=all.filter(x=>x.d===minD);
+ const maxC=Math.max(...tied.map(x=>x.cons));tied=tied.filter(x=>x.cons===maxC);
+ const amb=new Set();[0,1,2,3].forEach(k=>{if(new Set(tied.map(t=>t.al.at(k))).size>1)amb.add(k)});const ambTie=new Set(amb);
+ const alpha=[0,1,2,3].map(k=>tied.filter(t=>t.al.at(k)).length*2>=tied.length?1:0);
+ [0,1,2,3].forEach(k=>{if(Object.keys(X).filter(id=>Q[id][k]).length<3)amb.add(k)});
+ return {alpha,amb,ambTie,dist:minD,tied,X,nAll:all.filter(x=>x.d===minD).length}}
+function computeRules(){
+ const d=diagnose([1,2,3,4,5,6,7]);const bMiss=[5,6,7].reduce((s,id)=>s+R(id).misses,0);const bOk=[5,6,7].filter(id=>firstOk(id)).length;
+ const t5=R(5).tries[0],t7=R(7).tries[0];
+ S.rules={d,all:d.alpha.every(a=>a)&&!d.ambTie.size&&bMiss===0,a4:d.alpha[3]===0||t7==="seq",a1:d.alpha[0]===0||t5==="seq"||t5==="list",over:S.predB===0&&bOk/3<0.5}}
+
+/* ═════════ 쓰기 채점 ═════════ */
+const slotOf=c=>Object.keys(S.W.place).find(s=>S.W.place[s]===c);
+function wSlotOk(){const P=S.W.place,ok={};
+ ok.intro=P.intro==="c1";ok.end=P.end==="c8";ok.out=P.out==="c9";
+ ok.same1=["c2","c3"].includes(P.same1);ok.same2=["c2","c3"].includes(P.same2);
+ for(const r of ["a","b"]){const p=P[r+"P"],b=P[r+"B"];ok[r+"P"]=["c4","c6"].includes(p);ok[r+"B"]=ok[r+"P"]?b===PARTNER[p]:["c5","c7"].includes(b)}
+ return ok}
+function wErrors(){const P=S.W.place,ok=wSlotOk(),msg=[];
+ if(Object.entries(P).some(([s,c])=>c==="c9"&&s!=="out"))msg.push("‘먼저 연필깎이에…’는 일의 차례를 말하는 문장이에요. 연필과 볼펜을 견주는 이 글에 어울릴까요?");
+ const who=s=>W_CARDS[P[s]]&&W_CARDS[P[s]].who;
+ if(["aP","bP"].some(s=>who(s)==="pen")||["aB","bB"].some(s=>who(s)==="pencil"))msg.push("연필 칸과 볼펜 칸에 들어간 문장을 다시 보세요.");
+ if((ok.aP&&!ok.aB&&who("aB")==="pen")||(ok.bP&&!ok.bB&&who("bB")==="pen"))msg.push("한 줄에는 같은 기준(지우기, 깎기)으로 견준 두 문장을 나란히 놓아요.");
+ if(P.intro==="c8"||P.end==="c1")msg.push("‘이처럼’은 글을 마무리할 때 쓰는 말이에요.");
+ if(!ok.same1||!ok.same2)msg.push("‘같은 점’ 칸에는 두 도구가 똑같은 점을 말하는 문장이 들어가요.");
+ if(!msg.length)msg.push("주황색 칸에 들어갈 문장을 다시 생각해 보세요.");
+ return msg}
+function wFill(t,mark){return t.replace(/\{(b\d)\}\s?/g,(m,b)=>{const v=S.W.blanks[b];return v?(mark?`<mark>${v}</mark> `:v+" "):""})}
+function essayHTML(mark){const P=S.W.place;const s=k=>P[k]?wFill(W_CARDS[P[k]].t,mark):"";
+ return `<div class="essay"><div class="ttl">연필과 볼펜</div><p>${s("intro")}</p><p>${s("same1")} ${s("same2")}</p><p>${s("aP")} ${s("aB")} ${s("bP")} ${s("bB")}</p><p>${s("end")}</p></div>`}
+const essayText=()=>essayHTML(false).replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
+
+/* ═════════ 공통 렌더 ═════════ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const evidOptional=id=>ITEMS[id].set==="C"&&S.rules&&S.rules.all;
+function nextLabel(){const s=screens();const n=s[S.pos+1];if(!n)return"";
+ return {single:"다음 문항",trans:"계속",pred:"시작",solve:`${n.id}번 문항`,evid:"근거 찾기",org:"정리하기",count:`${n.id}번 문항`,reflectB:"돌아보기",wFrame:"쓰기로",wPlace:"문장 놓기",wBlank:"이어 주는 말",wDone:"완성한 글 보기",talk:"말하기로",final:"돌아보기"}[n.k]||"다음"}
+function passageHTML(id,taps){const it=ITEMS[id];return `<div class="passage-head">지문</div><div class="passage ${taps?'taps':''}"><div class="ttl">${it.title}</div>${it.text}</div>`}
+function stemHTML(num,q,guide){return `<div class="stem"><div class="qnum">${num}</div><div class="qtext">${q}</div></div><div class="qguide">${guide||''}</div>`}
+
+function renderTop(){
+ const sc=cur();const sec=secOf(sc);const all=screens();
+ const order=["read","write","talk","result"];const si=order.indexOf(sec);
+ const tabs=[["read","읽기"],["write","쓰기"],["talk","말하기"],["result","돌아보기"]].map(([k,t],i)=>`<span class="tab ${i===si?'on':i<si?'done':''}">${t}</span>`).join('');
+ let sub="";
+ if(sec==="read"&&sc.k!=="intro"){
+  const it=sc.id?ITEMS[sc.id]:null;const set=sc.k==="trans"?"A":it?it.set:sc.k==="reflectB"?"B":sc.set||"A";
+  const setName={A:"세트 A · 단일 속성",B:"세트 B · 구조 학습 뒤",C:"세트 C · 단원 마무리"}[set];
+  const ids=Object.keys(ITEMS).filter(i=>ITEMS[i].set===set);
+  const pills=ids.map(i=>{const done=firstOk(i)!==null;return `<span class="pill-n ${+i===sc.id?'on':done?'done':''}">${i}</span>`}).join('');
+  let stages="";
+  if(it&&it.kind!=="single"&&it.kind!=="multi"){const parts=[];if(S.rules&&S.rules.a1&&sc.id===9)parts.push(["count","대상 세기"]);parts.push(["solve","풀기"],["evid",evidOptional(sc.id)?"근거(선택)":"근거"]);if(it.organize)parts.push(["org","정리"]);
+   stages=`<div class="stages">${parts.map(([k,t])=>`<span class="stage ${k===sc.k?'on':''} ${k==='evid'&&R(sc.id).skipped?'skip':''}">${t}</span>`).join('')}</div>`}
+  sub=`<span>${setName}</span><div class="pills">${pills}</div>${stages}`}
+ else if(sec==="write"){const st=[["wFrame","① 틀 고르기"],["wPlace","② 문장 놓기"],["wBlank","③ 이어 주는 말"],["wDone","④ 완성"]];
+  sub=`<span>쓰기 · 연필과 볼펜</span><div class="stages">${st.map(([k,t])=>`<span class="stage ${k===sc.k?'on':''}">${t}</span>`).join('')}</div>`}
+ else if(sec==="talk"){const n=S.T.turns.filter(t=>t.role==="me").length;sub=`<span>말하기 · 궁금이에게 설명하기</span><div class="turns">${Array.from({length:T_MAX},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}<span>${n}/${T_MAX}번 말함</span></div>`}
+ const pct=Math.round(S.pos/(all.length-1)*100);
+ $('#top').innerHTML=`<div class="top-in"><span class="brand">설명하는 글, 짜임을 찾아라</span><div class="tabs">${tabs}</div>${CFG.showNotes?`<button class="notebtn" id="noteBtn" aria-pressed="${S.notes}">설계 노트</button>`:''}</div>${sub?`<div class="sub">${sub}</div>`:''}<div class="bar"><i style="width:${pct}%"></i></div>`;
+ const nb=$('#noteBtn');if(nb)nb.onclick=()=>{S.notes=!S.notes;renderNote();renderTop()}}
+
+function layout(r){
+ const m=$('#main');const keepL=m.querySelector('.pane.left');const prevScroll=keepL?keepL.scrollTop:0;const prevKey=m.dataset.lkey;
+ const keepR=m.querySelector('.pane.right');const prevR=keepR?keepR.scrollTop:0;
+ if(r.left!==undefined){m.innerHTML=`<div class="split"><section class="pane left" aria-label="지문">${r.left}</section><section class="pane right" aria-label="문항">${r.right}</section></div>`;
+  if(prevKey&&prevKey===r.lkey){m.querySelector('.pane.left').scrollTop=prevScroll;m.querySelector('.pane.right').scrollTop=prevR}m.dataset.lkey=r.lkey||""}
+ else{m.innerHTML=`<div class="single"><div class="col">${r.full}</div></div>`;m.dataset.lkey=""}}
+let lastPos=-1;
+function render(){
+ if(!SES.code){renderCode();return}
+ const sc=cur();const fn={intro:rIntro,single:rSingle,trans:rTrans,pred:rPred,solve:rSolve,evid:rEvid,org:rOrg,count:rCount,reflectB:rReflectB,wFrame:rWFrame,wPlace:rWPlace,wBlank:rWBlank,wDone:rWDone,talk:rTalk,final:rFinal}[sc.k];
+ const entering=lastPos!==S.pos;
+ if(entering){$('#main').dataset.lkey="";clkScreen(sc);if(sc.k==="final"&&!SES.finishedAt){SES.finishedAt=new Date().toISOString();SES.save="saving"}}
+ const r=fn(sc);layout(r);renderTop();bind();renderNote();
+ if(entering){const ps=document.querySelectorAll('#main .pane, #main .single');ps.forEach(p=>p.scrollTop=0);window.scrollTo({top:0});lastPos=S.pos;
+  if(sc.k==="pred"&&sc.set==="C"&&!SES.midSaved){SES.midSaved=true;saveAll("mid")}
+  if(sc.k==="final"&&SES.save==="saving")saveAll("final")}}
+
+/* ═════════ 참여 코드 ═════════ */
+const CODE_UI={val:"",busy:false,err:""};
+function renderCode(){
+ $('#top').innerHTML=`<div class="top-in"><span class="brand">설명하는 글, 짜임을 찾아라</span></div><div class="bar"><i style="width:0%"></i></div>`;
+ $('#main').innerHTML=`<div class="single"><div class="col"><div class="eyebrow">시작하기 전에</div><h2>참여 코드를 넣어 주세요</h2>
+ <p class="lead">선생님께 받은 참여 코드를 넣으면 시작할 수 있어요.</p>
+ <form class="codeform" id="codeForm"><input class="codein" id="codeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" aria-label="참여 코드" value="${esc(CODE_UI.val)}" ${CODE_UI.busy?'disabled':''}>
+ <button class="btn" ${CODE_UI.busy||!CODE_UI.val.trim()?'disabled':''}>${CODE_UI.busy?'확인하는 중…':'들어가기'}</button></form>
+ ${CODE_UI.err?`<div class="fb warn"><b>${CODE_UI.err}</b></div>`:''}</div></div>`;
+ $('#drawer').className="drawer";
+ const inp=$('#codeIn');inp.oninput=()=>{CODE_UI.val=inp.value;$('#codeForm button').disabled=!inp.value.trim()};
+ $('#codeForm').onsubmit=e=>{e.preventDefault();enterCode()};
+ if(!CODE_UI.busy)inp.focus()}
+async function enterCode(){const v=CODE_UI.val.trim();if(!v||CODE_UI.busy)return;CODE_UI.busy=true;CODE_UI.err="";renderCode();
+ try{const res=await server("checkCode",v);
+  if(res&&res.ok){SES.code=res.code;SES.test=!!res.test;newRun();CODE_UI.busy=false;render();return}
+  CODE_UI.err=res&&res.reason==="used"?"이미 끝까지 마친 참여 코드예요. 선생님께 새 코드를 받아 주세요.":"없는 참여 코드예요. 다시 확인해 주세요."}
+ catch(e){console.warn(e);CODE_UI.err="지금은 코드를 확인할 수 없어요. 잠시 뒤에 다시 해 주세요."}
+ CODE_UI.busy=false;renderCode()}
+function newRun(){S=fresh();CLK.id=null;CLK.t0=null;lastPos=-1;startSession()}
+window.addEventListener('beforeunload',e=>{if(SES.code&&SES.save!=="saved"){e.preventDefault();e.returnValue=""}});
+
+/* ═════════ 문항 시간 재기 (다른 탭에 가 있던 시간은 뺌) ═════════ */
+const CLK={id:null,t0:null};
+const tnow=()=>performance.now();
+function clkPause(){if(CLK.id&&CLK.t0!==null)R(CLK.id).ms+=tnow()-CLK.t0;CLK.t0=null}
+function clkResume(){if(CLK.id&&CLK.t0===null&&document.visibilityState==="visible")CLK.t0=tnow()}
+function activeMs(id){return R(id).ms+(CLK.id===id&&CLK.t0!==null?tnow()-CLK.t0:0)}
+function clkScreen(sc){clkPause();CLK.id=sc.id||null;
+ if(CLK.id&&(sc.k==="single"||sc.k==="solve")&&R(CLK.id).mainStart===null)R(CLK.id).mainStart=R(CLK.id).ms;
+ clkResume()}
+// first_ms: 문항 본 화면(single·solve)에 처음 들어온 때부터 첫 응답까지. 9번 앞 ‘대상 세기’ 시간은 넣지 않는다.
+function markFirst(id){const r=R(id);if(r.firstMs===null&&r.mainStart!==null)r.firstMs=Math.round(activeMs(id)-r.mainStart)}
+document.addEventListener('visibilitychange',()=>{document.visibilityState==="visible"?clkResume():clkPause()});
+
+/* ═════════ 기록 저장 ═════════ */
+function payload(stage){
+ const fin=stage==="final";const d=fin?diagnose([1,2,3,4,5,6,7,8,9]):S.rules?S.rules.d:diagnose([1,2,3,4,5,6,7]);const ru=S.rules||{};
+ const session={predB:S.predB,predC:S.predC,agree:S.agree,rule_all:ru.all??null,rule_a4:ru.a4??null,rule_a1:ru.a1??null,rule_over:ru.over??null,
+  A1:d.alpha[0],A2:d.alpha[1],A3:d.alpha[2],A4:d.alpha[3],amb:[...d.amb].map(k=>ATTR[k].code).join(","),dist:d.dist};
+ const items=Object.keys(ITEMS).map(Number).map(id=>{const it=ITEMS[id],r=R(id);const m=misOf(id);
+  const tries=it.kind==="single"?(r.first!==null?[r.choice]:[]):it.kind==="multi"?(r.first!==null?[[...r.multi].join("+")]:[]):r.tries;
+  const tot=Math.round(activeMs(id));
+  return {item:id,set:it.set,first_ok:firstOk(id),tries:tries.join(","),mis_code:m?m.code:"",hits_n:r.hits.size,misses_n:r.misses,skipped:r.skipped,swap:r.swap,count:r.count,first_ms:r.firstMs,total_ms:tot||null}});
+ const out={code:SES.code,sid:SES.sid,stage,started_at:SES.startedAt,finished_at:fin?SES.finishedAt:null,session,items};
+ if(fin){const W=S.W,T=S.T,ev=T.evalRes;
+  out.writing={frame_tries:W.frame.join(","),place_checks:W.checks,place_final:JSON.stringify(W.place),blank_checks:W.bChecks,blanks_final:JSON.stringify(W.blanks)};
+  out.talk={turns_n:T.turns.filter(t=>t.role==="me").length,same:ev?ev.same:null,diff:ev?ev.diff:null,signals:ev?ev.signals.join(","):"",eval_source:ev?(ev.local?"local":"ai"):"",
+   transcript:[{role:"ai",text:T_GREET},...T.turns.filter(t=>!t.thinking)].map(t=>(t.role==="me"?"나":"궁금이")+": "+t.text).join("\n")}}
+ return out}
+let saveChain=Promise.resolve();
+// 저장은 차례대로 보낸다(돌아보기에 들어갈 때의 저장과 자기 평가 뒤의 저장이 뒤바뀌지 않게)
+function saveAll(stage){const p=payload(stage);const sid=SES.sid;
+ if(stage==="final"){SES.save="saving";if(cur().k==="final")render()}
+ saveChain=saveChain.then(()=>server("submitAll",p)).then(r=>{if(!r||!r.ok)throw new Error(r&&r.error||"save failed");if(stage==="final"&&sid===SES.sid){SES.save="saved";render()}})
+  .catch(e=>{console.warn("저장 실패",stage,e);if(stage==="final"&&sid===SES.sid){SES.save="failed";render()}})}
+
+/* ═════════ 읽기 화면 ═════════ */
+function rIntro(){return {full:`<div class="eyebrow">5학년 1학기 4단원 · 대상을 설명해요</div><h2>설명하는 글, 짜임을 찾아봐요</h2>
+ <p class="lead">글을 읽고, 쓰고, 말해 보는 활동이에요. 다 마치면 내가 어떤 부분을 잘 보고, 어떤 부분이 아직 헷갈리는지 알려 줘요.</p>
+ <div class="tbl"><table><thead><tr><th>영역</th><th>언제</th><th>하는 일</th></tr></thead><tbody>
+ <tr><td>읽기 · 세트 A</td><td>신호어를 배운 뒤</td><td>1~4번, 빠르게 풀고 정답 확인</td></tr>
+ <tr><td>읽기 · 세트 B</td><td>글의 구조를 배운 뒤</td><td>5~7번, 예측 → 풀기·근거·정리 → 돌아보기</td></tr>
+ <tr><td>읽기 · 세트 C</td><td>단원 마무리</td><td>8~9번, 앞 결과에 따라 도움이 달라짐</td></tr>
+ <tr><td>쓰기</td><td>단원 마무리</td><td>문장 카드를 끌어다 놓아 비교하는 글 완성</td></tr>
+ <tr><td>말하기</td><td>단원 마무리</td><td>AI 친구 궁금이에게 말로 설명하기</td></tr></tbody></table></div>
+ <div class="actions"><span></span><button class="btn" id="next">읽기 시작</button></div>
+ ${SES.test?`<div class="teacher"><h3>미리 보기 (교사·설계자용)</h3><p class="counter">예시 학생의 응답으로 앞부분을 채우고 원하는 지점부터 시작해요.</p>
+ <div class="opts">${DEMO.map((d,i)=>`<button class="opt" data-demo="${i}"><span class="n">${i+1}</span><span><b>${d.name}</b><br><span class="counter">세트 C부터 · ${d.what}</span></span></button>`).join('')}
+ <button class="opt" id="jumpW"><span class="n">5</span><span><b>쓰기·말하기부터</b><br><span class="counter">읽기를 예시 학생 1의 응답으로 채우고 쓰기 ①로 바로 가요</span></span></button></div></div>`:''}`}}
+
+function rSingle(sc){const it=ITEMS[sc.id],r=R(sc.id);const done=r.first!==null;let body;
+ if(it.kind==="multi")body=`<div class="chips">${it.words.map(w=>{let c=r.multi.has(w)?'picked':'';if(done)c=it.ans.includes(w)?(r.multi.has(w)?'right':'wrong'):(r.multi.has(w)?'wrong':'');return `<button class="chip ${c}" data-multi="${w}" ${done?'disabled':''}>${w}</button>`}).join('')}</div>`;
+ else body=`<div class="opts">${it.opts.map((o,j)=>{let c=r.choice===o.k?'sel':'';if(done){if(o.k===it.ans)c='right';else if(r.choice===o.k)c='wrong'}return `<button class="opt ${c}" data-pick1="${o.k}" ${done?'disabled':''}><span class="n">${NUM[j]}</span><span>${o.t}</span></button>`}).join('')}</div>`;
+ const can=it.kind==="multi"?r.multi.size>0:r.choice!==null;
+ const fb=done?(r.first?`<div class="fb good"><b>맞아요.</b></div>`:`<div class="fb warn"><b>아쉬워요.</b>정답은 ${it.kind==="multi"?it.ans.map(w=>`‘${w}’`).join(', '):NUM[it.opts.findIndex(o=>o.k===it.ans)]}이에요.</div>`):'';
+ return {lkey:"p"+sc.id,left:passageHTML(sc.id,false),right:`${stemHTML(sc.id,it.q,it.guide)}${body}${fb}
+ <div class="actions"><span class="counter">세트 A는 정답만 바로 확인해요.</span>${done?`<button class="btn" id="next">${nextLabel()}</button>`:`<button class="btn" id="submit" ${can?'':'disabled'}>제출</button>`}</div>`}}
+
+function rTrans(){const ok=[1,2,3,4].filter(id=>R(id).first).length;
+ return {full:`<div class="eyebrow">세트 A 끝</div><h2>세트 A를 마쳤어요</h2><p class="lead">${ok}문항을 맞혔어요. 이제 수업에서 설명하는 글의 구조를 배운 뒤라고 생각하고 세트 B로 넘어가요.</p>
+ <div class="fb info"><b>세트 A 응답은 저장됐어요.</b>점수로 쓰지 않고, 세트 B·C 응답과 함께 마지막 진단에 쓰여요.</div>
+ <div class="actions"><span></span><button class="btn" id="next">세트 B로</button></div>`}}
+
+function rPred(sc){
+ if(sc.set==="C"&&!S.rules)computeRules();
+ const key=sc.set==="B"?"predB":"predC";const c=[["자신 있어요","○"],["조금 헷갈려요","△"],["잘 모르겠어요","?"]];const n=sc.set==="B"?"세 편":"두 편";
+ const overNote=sc.set==="C"&&S.rules.over?`<div class="adapt"><b>지난번 돌아보기</b><span>세트 B에서 ‘자신 있어요’라고 했는데, 세 문항 중 ${[5,6,7].filter(id=>firstOk(id)).length}문항만 첫 시도에 맞혔어요. 이번에는 어떨 것 같아요?</span></div>`:'';
+ return {full:`${S.example?`<div class="banner">예시 학생의 세트 A·B 응답으로 채웠어요. 여기서부터 직접 풀어 보세요.</div>`:''}<div class="eyebrow">세트 ${sc.set} 시작</div>${overNote}<h2>먼저, 예측해 봐요</h2><p class="lead">설명하는 글 ${n}을 읽고 글의 짜임을 찾는 문제예요. 지금 내 생각은 어때요?</p>
+ <div class="conf">${c.map(([t,f],i)=>`<button class="opt ${S[key]===i?'sel':''}" data-conf="${i}" data-key="${key}"><span class="face" aria-hidden="true">${f}</span>${t}</button>`).join('')}</div>
+ <div class="actions"><span class="counter">이 예측은 세트를 마친 뒤 다시 보여 줘요.</span><button class="btn" id="next" ${S[key]===null?'disabled':''}>${sc.set==="B"?5:8}번 문항 시작</button></div>`}}
+
+function rCount(sc){const it=ITEMS[sc.id],r=R(sc.id);const done=r.count!==null;const c=it.count;
+ return {lkey:"p"+sc.id,left:passageHTML(sc.id,false),right:`<div class="adapt"><b>나에게 맞춘 도움</b><span>앞에서 글이 몇 가지를 설명하는지 헷갈린 적이 있어서, 한 번 더 확인하고 넘어가요.</span></div>${stemHTML("?",c.q,"9번 문항을 풀기 전에 확인하는 질문이에요.")}
+ <div class="opts">${c.opts.map((o,j)=>{let cl='';if(done){if(o.k===c.ans)cl='right';else if(r.count===o.k)cl='wrong'}return `<button class="opt ${cl}" data-count="${o.k}" ${done?'disabled':''}><span class="n">${NUM[j]}</span><span>${o.t}</span></button>`}).join('')}</div>
+ ${done?`<div class="fb ${r.count===c.ans?'good':'warn'}"><b>${r.count===c.ans?'맞아요.':'다시 볼까요?'}</b>‘옛날’과 ‘오늘날’, 두 가지 빨래를 설명하는 글이에요. 이 점을 기억하고 다음 문항을 풀어 봐요.</div>`:''}
+ <div class="actions"><span class="counter">이 질문은 진단에 넣지 않아요.</span><button class="btn" id="next" ${done?'':'disabled'}>${nextLabel()}</button></div>`}}
+
+function rSolve(sc){
+ const id=sc.id,it=ITEMS[id],r=R(id);const opts=it.opts||OPTS;const last=r.tries.at(-1);const solved=last===it.ans;const locked=solved||r.tries.length>=2;
+ let fb='';const ansIdx=opts.findIndex(o=>o.k===it.ans);
+ if(last){if(solved)fb=`<div class="fb good"><b>${r.tries.length===1?'맞아요.':'이번엔 맞았어요.'}</b>${it.kind==="frame"?'두 과정을 견주는 글이라 차례 칸 두 줄을 나란히 놓아야 해요.':`이런 구조를 <b style="display:inline">${NAME[it.ans]}</b>(이)라고 해요.`}</div>`;
+  else if(r.tries.length>=2)fb=`<div class="fb warn"><b>정답은 ${NUM[ansIdx]}이에요.</b>다음 단계에서 그렇게 판단할 수 있는 말을 찾아봐요.</div>`;
+  else{const [q,h]=it.fb[last];fb=`<div class="fb warn"><b>${q}</b>${h}<div class="hintbox">한 번 더 골라 볼까요?</div></div>`}}
+ const q=it.kind==="frame"?"이 글을 정리하기에 알맞은 틀은 무엇인가요?":"이 글은 어떤 방법으로 대상을 설명했나요?";
+ return {lkey:"p"+id,left:passageHTML(id,false),right:`${stemHTML(id,q,"틀리면 도움말을 보고 한 번 더 고를 수 있어요.")}
+ <div class="opts">${opts.map((o,j)=>{let c='';if(r.tries.includes(o.k))c=o.k===it.ans?'right':'wrong';if(locked&&o.k===it.ans)c='right';
+  return `<button class="opt ${c}" data-opt="${o.k}" ${locked||r.tries.includes(o.k)?'disabled':''}><span class="n">${NUM[j]}</span>${it.kind==="frame"?`<span class="glbox">${GL[o.k]}</span>`:''}<span>${o.t}</span></button>`}).join('')}</div>${fb}
+ <div class="actions"><span class="counter">시도 ${r.tries.length}/2</span><button class="btn" id="next" ${locked?'':'disabled'}>${nextLabel()}</button></div>`}}
+
+function rEvid(sc){
+ const id=sc.id,it=ITEMS[id],r=R(id);const n=r.hits.size;
+ let enough=n>=it.need;if(it.needKinds){const ck=[...r.hits].filter(s=>it.cmpWords.includes(s)).length;enough=enough&&ck>=1&&n-ck>=1}
+ const opt=evidOptional(id);const nl=nextLabel();
+ if(opt&&!r.started&&!r.skipped)return {lkey:"p"+id,left:passageHTML(id,false),right:`<div class="adapt"><b>나에게 맞춘 도움</b><span>세트 A·B에서 잘 해내서, 이번에는 근거 찾기를 할지 직접 골라요.</span></div>${stemHTML(id,"근거를 확인할까요?","확신이 없다면 확인해 보는 게 좋아요.")}
+  <div class="two"><button class="opt" data-ev="go">스스로 확인해 볼래요</button>${S.rules.over?'':'<button class="opt" data-ev="skip">확신이 있어서 넘어갈래요</button>'}</div>`};
+ if(r.skipped)return {lkey:"p"+id,left:passageHTML(id,false),right:`${stemHTML(id,"근거 확인을 건너뛰었어요","건너뛴 것도 돌아보기에 기록돼요.")}
+  <div class="actions"><button class="btn ghost" id="undoSkip">그래도 확인할래요</button><button class="btn" id="next">${nl}</button></div>`};
+ const needSwap=id===8&&S.rules&&S.rules.a4;const swapDone=r.swap!==null;
+ const swap=needSwap&&enough?`<div class="fb info"><b>하나 더 따져 봐요.</b><span class="counter">앞에서 ‘첫째·둘째’ 같은 말을 보고 순서 글로 고른 적이 있어서 넣은 질문이에요.</span><br>${it.swap.q}
+  <div class="two" style="margin-top:10px">${[["yes","네, 맞아요"],["no","아니요, 틀려져요"]].map(([k,t])=>{let c='';if(swapDone){if(k===it.swap.ans)c='right';else if(r.swap===k)c='wrong'}return `<button class="opt ${c}" data-swap="${k}" ${swapDone?'disabled':''}>${t}</button>`}).join('')}</div>
+  ${swapDone?`<div class="hintbox">${r.swap===it.swap.ans?it.swap.ok:it.swap.no}</div>`:''}</div>`:'';
+ const ready=enough&&(!needSwap||swapDone);
+ return {lkey:"p"+id,left:passageHTML(id,true),right:`${stemHTML(id,`왼쪽 글에서 ${it.sigHint}을 찾아 누르세요.`,`${it.need}개 이상${it.needKinds?' (두 종류 모두)':''} 찾으면 다음으로 갈 수 있어요.`)}
+ ${r.misses?`<div class="fb warn"><b>표시된 말은 신호어가 아니에요.</b>글의 짜임을 알려 주는 말을 찾아요.</div>`:''}
+ ${enough?`<div class="fb good"><b>찾은 말: ${[...r.hits].join(', ')}</b>${it.sigExplain}</div>`:''}${swap}
+ <div class="actions"><span class="counter">찾은 신호어 ${n}/${it.sigTotal}${r.misses?` · 다른 말 ${r.misses}번`:''}</span><button class="btn" id="next" ${ready?'':'disabled'}>${nl}</button></div>`}}
+
+function rOrg(sc){
+ const id=sc.id,it=ITEMS[id],st=R(id);const nl=nextLabel();
+ if(it.organize==="seq"){
+  const order=it.shuffle.map(k=>it.cards.find(c=>c.id===k));const done=st.placed.length===it.cards.length;const wrong=st.placed.filter((k,i)=>k!==String(i+1)).length;
+  return {lkey:"p"+id,left:passageHTML(id,false),right:`${stemHTML(id,"일어나는 순서대로 카드를 누르세요.","누른 순서대로 칸이 채워져요.")}
+  <div class="chips">${order.filter(c=>!st.placed.includes(c.id)).map(c=>`<button class="chip" data-seq="${c.id}">${c.t}</button>`).join('')||'<span class="counter">카드를 모두 놓았어요.</span>'}</div>
+  <div class="flow">${it.cards.map((_,k)=>{const cid=st.placed[k];if(!cid)return `<div class="sl empty">빈칸</div>`;const c=it.cards.find(x=>x.id===cid);
+   return `<div class="sl ${cid===String(k+1)?'ok':'no'}"><span style="flex:1">${c.t}</span>${k===st.placed.length-1?`<button data-seqback aria-label="되돌리기">↩</button>`:''}</div>`}).join('')}</div>
+  ${done&&!wrong?`<div class="fb good"><b>차례대로 놓았어요.</b>요약: ${it.summary}</div>`:''}${wrong?`<div class="fb warn"><b>주황색 칸부터 차례가 어긋났어요.</b>↩로 마지막 카드부터 되돌릴 수 있어요.</div>`:''}
+  <div class="actions"><span class="counter">놓은 카드 ${st.placed.length}/${it.cards.length}</span><button class="btn" id="next" ${done&&!wrong?'':'disabled'}>${nl}</button></div>`}}
+ const P=st.placed;const all=[...P.same,...P.frog,...P.toad];const done=all.length===it.cards.length;
+ const where=c=>['same','frog','toad'].find(b=>P[b].includes(c));const wrong=all.filter(c=>it.cards.find(x=>x.id===c).b!==where(c)).length;
+ const slot=(c,b)=>{const x=it.cards.find(y=>y.id===c);return `<div class="sl ${x.b===b?'ok':'no'}"><span>${x.t}</span><button data-back="${c}" data-from="${b}" aria-label="되돌리기">↩</button></div>`};const rd=st.pick?'ready':'';
+ return {lkey:"p"+id,left:passageHTML(id,false),right:`${stemHTML(id,"내용 카드를 표에 정리하세요.","카드를 누른 뒤 들어갈 칸을 누르세요.")}
+ <div class="chips">${it.cards.filter(c=>!all.includes(c.id)).map(c=>`<button class="chip ${st.pick===c.id?'picked':''}" data-pick="${c.id}">${c.t}</button>`).join('')||'<span class="counter">카드를 모두 놓았어요.</span>'}</div>
+ <div class="bins"><div class="bin ${rd}" data-bin="same" role="button" tabindex="0"><h3>같은 점</h3>${P.same.map(x=>slot(x,'same')).join('')}</div>
+  <div class="bin" style="cursor:default"><h3>다른 점</h3><div class="diff"><span>개구리</span><span>두꺼비</span></div><div class="diff" style="align-items:start">
+   <div class="bin ${rd}" data-bin="frog" role="button" tabindex="0" style="min-height:80px;padding:6px">${P.frog.map(x=>slot(x,'frog')).join('')}</div>
+   <div class="bin ${rd}" data-bin="toad" role="button" tabindex="0" style="min-height:80px;padding:6px">${P.toad.map(x=>slot(x,'toad')).join('')}</div></div></div></div>
+ ${done&&!wrong?`<div class="fb good"><b>모두 제자리에 놓았어요.</b>요약: ${it.summary}</div>`:''}${wrong?`<div class="fb warn"><b>주황색 칸을 다시 보세요.</b>↩를 눌러 되돌린 뒤 다시 놓을 수 있어요.</div>`:''}
+ <div class="actions"><span class="counter">놓은 카드 ${all.length}/${it.cards.length}</span><button class="btn" id="next" ${done&&!wrong?'':'disabled'}>${nl}</button></div>`}}
+
+function predMsg(pred,ok,n){
+ if(pred===0&&ok===n)return"예측과 결과가 맞았어요. 내 판단을 믿어도 좋아요.";
+ if(pred===0)return`자신 있었지만 ${n-ok}문항은 한 번 더 생각해야 했어요. 고르기 전에 신호어부터 찾아보면 좋겠어요.`;
+ if(ok===n)return"헷갈린다고 했지만 모두 첫 시도에 맞혔어요. 생각보다 잘 알고 있었네요.";
+ return`헷갈린다고 예측했고, 실제로 ${n-ok}문항에서 다시 생각했어요. 내 상태를 잘 알고 있었어요.`}
+const CONF=["자신 있어요","조금 헷갈려요","잘 모르겠어요"];
+function rReflectB(){const ids=[5,6,7];const ok=ids.filter(id=>firstOk(id)).length;
+ return {full:`<div class="eyebrow">세트 B 끝</div><h2>세트 B를 돌아봐요</h2><p class="lead">점수가 아니라 내가 지나온 과정을 보는 화면이에요.</p>
+ <div class="mirror"><div><small>처음 예측</small><strong>${CONF[S.predB]??'—'}</strong></div><div><small>첫 시도에 맞힌 문항</small><strong>${ok} / 3</strong></div></div>
+ <div class="tbl"><table><thead><tr><th>문항</th><th>구조</th><th>첫 시도</th><th>근거</th></tr></thead><tbody>
+ ${ids.map(id=>{const it=ITEMS[id],r=R(id);const o=firstOk(id);return `<tr><td>${id}. ${it.title}</td><td>${NAME[it.ans]}</td><td><span class="pill ${o?'g':'w'}">${o?'맞음':'다시 생각함'}</span></td><td>${r.hits.size}개${r.misses?` · 다른 말 ${r.misses}`:''}</td></tr>`}).join('')}
+ </tbody></table></div><div class="final">${predMsg(S.predB,ok,3)}</div>
+ <div class="actions"><span class="counter">이제 단원 마무리 차시라고 생각하고 세트 C로 넘어가요.</span><button class="btn" id="next">세트 C로</button></div>`}}
+
+/* ═════════ 쓰기 화면 ═════════ */
+function wTopicCard(){return `<div class="passage-head">쓰기 과제</div><div class="passage"><div class="ttl">연필과 볼펜</div><p>${W_TOPIC}</p></div>
+ <div class="tbl"><table><thead><tr><th>메모</th><th>연필</th><th>볼펜</th></tr></thead><tbody>
+ <tr><td>쓰는 것</td><td>흑연</td><td>잉크</td></tr><tr><td>지우기</td><td>지우개로 지움</td><td>잘 안 지워짐</td></tr><tr><td>관리</td><td>깎아야 함</td><td>잉크가 떨어지면 바꿈</td></tr><tr><td>모양</td><td colspan="2">둘 다 가늘고 길쭉함</td></tr></tbody></table></div>
+ <p class="counter">메모를 보고 글의 짜임을 생각해 보세요.</p>`}
+function rWFrame(){const W=S.W;const last=W.frame.at(-1);const ok=last==="table";const locked=ok||W.frame.length>=2;
+ let fb='';if(last){if(ok)fb=`<div class="fb good"><b>${W.frame.length===1?'맞아요.':'이번엔 맞았어요.'}</b>두 대상을 견주는 글은 같은 점과 다른 점을 나누어 쓰면 읽는 사람이 알기 쉬워요.</div>`;
+  else if(W.frame.length>=2)fb=`<div class="fb warn"><b>같은 점과 다른 점을 나누어 견주는 틀이 알맞아요.</b>연필과 볼펜, 두 대상을 견주는 글이니까요.</div>`;
+  else{const [q,h]=W_FRAME_FB[last];fb=`<div class="fb warn"><b>${q}</b>${h}<div class="hintbox">한 번 더 골라 볼까요?</div></div>`}}
+ return {lkey:"w",left:wTopicCard(),right:`<div class="eyebrow">쓰기 ① 틀 고르기</div>${stemHTML("W1","이 글은 어떤 틀로 쓰면 좋을까요?","읽기에서 찾던 글의 짜임을 이번에는 직접 골라요.")}
+ <div class="opts">${W_FRAMES.map((o,j)=>{let c='';if(W.frame.includes(o.k))c=o.k==="table"?'right':'wrong';if(locked&&o.k==="table")c='right';
+  return `<button class="opt ${c}" data-wframe="${o.k}" ${locked||W.frame.includes(o.k)?'disabled':''}><span class="n">${NUM[j]}</span><span class="glbox">${GL[o.k]}</span><span>${o.t}</span></button>`}).join('')}</div>${fb}
+ <div class="actions"><span class="counter">시도 ${W.frame.length}/2</span><button class="btn" id="next" ${locked?'':'disabled'}>${nextLabel()}</button></div>`}}
+
+function cardHTML(c){return `<div class="card ${S.W.sel===c?'sel':''}" data-drag="card:${c}" tabindex="0" role="button" aria-label="문장 카드: ${W_CARDS[c].t.replace(/\{b\d\}\s?/g,'')}">${W_CARDS[c].t.replace(/\{b\d\}\s?/g,'')}</div>`}
+function slotHTML(s,label){const c=S.W.place[s];const ck=S.W.checked;const st=ck&&c?(ck[s]?'ok':'no'):'';const rd=S.W.sel&&W_CARDS[S.W.sel]&&!c?'ready':'';
+ return c?`<div class="slot ${st}" data-drop="slot:${s}">${cardHTML(c)}</div>`:`<div class="slot empty ${rd}" data-drop="slot:${s}" tabindex="0" role="button">${label}</div>`}
+function rWPlace(){const W=S.W;const placed=Object.values(W.place);const tray=W_ORDER.filter(c=>!placed.includes(c));
+ const allPlaced=tray.length===0;const ok=W.checked&&Object.values(W.checked).every(Boolean);const errs=W.checked&&!ok?wErrors():[];
+ return {lkey:"wp",left:`<div class="passage-head">문장 카드 · 끌어서 글의 틀에 놓으세요</div><div class="tray" data-drop="tray:">${tray.map(c=>cardHTML(c)).join('')||'<span class="counter">카드를 모두 놓았어요.</span>'}</div>
+ <p class="counter" style="margin-top:10px">휴대폰처럼 좁은 화면에서는 카드를 누른 뒤 놓을 칸을 누르세요. 놓은 카드를 다시 끌면 옮기거나 바꿀 수 있고, 이곳으로 끌어 오면 빠져요.</p>`,
+ right:`<div class="eyebrow">쓰기 ② 문장 놓기</div>${stemHTML("W2","문장 카드를 글의 틀에 맞게 놓으세요.","이 글에 어울리지 않는 문장이 하나 있어요. 그 문장은 맨 아래 ‘넣지 않을 문장’ 칸에 놓으세요.")}
+ <div class="frame">
+  <div class="fsec"><h4>처음 <span>무엇을 설명하는지 소개</span></h4>${slotHTML("intro","여기에 놓기")}</div>
+  <div class="fsec"><h4>가운데 ① <span>같은 점</span></h4><div style="display:grid;gap:8px">${slotHTML("same1","같은 점 1")}${slotHTML("same2","같은 점 2")}</div></div>
+  <div class="fsec"><h4>가운데 ② <span>다른 점 · 같은 기준끼리 한 줄에</span></h4><div class="dgrid"><span class="corner"></span><span class="hd">연필</span><span class="hd">볼펜</span>
+   <span class="rl">기준 1</span>${slotHTML("aP","연필")}${slotHTML("aB","볼펜")}<span class="rl">기준 2</span>${slotHTML("bP","연필")}${slotHTML("bB","볼펜")}</div></div>
+  <div class="fsec"><h4>끝 <span>정리</span></h4>${slotHTML("end","여기에 놓기")}</div>
+  <div class="fsec" style="background:transparent"><h4>넣지 않을 문장</h4>${slotHTML("out","어울리지 않는 문장")}</div>
+ </div>
+ ${ok?`<div class="fb good"><b>글의 틀에 맞게 모두 놓았어요.</b>다음으로 문장 사이를 이어 주는 말을 넣어 봐요.</div>`:''}
+ ${errs.length?`<div class="fb warn"><b>주황색 칸을 다시 보세요.</b>${errs.map(e=>`<div class="hintbox" style="color:inherit">· ${e}</div>`).join('')}</div>`:''}
+ <div class="actions"><span class="counter">놓은 카드 ${placed.length}/9${W.checks?` · 확인 ${W.checks}번`:''}</span>
+ ${ok?`<button class="btn" id="next">${nextLabel()}</button>`:`<button class="btn" id="wcheck" ${allPlaced?'':'disabled'}>확인하기</button>`}</div>`}}
+
+function rWBlank(){const W=S.W;const used=Object.values(W.blanks).filter(Boolean);const ck=W.bChecked;const ok=ck&&Object.values(ck).every(Boolean);
+ const rd=W.sel&&!W_CARDS[W.sel];
+ const blank=b=>{const v=W.blanks[b];const st=ck&&v?(ck[b]?'ok':'no'):'';return `<span class="blank ${v?'filled':''} ${st} ${rd&&!v?'over':''}" data-drop="blank:${b}" ${v?`data-drag="bchip:${b}"`:''} tabindex="0" role="button" aria-label="빈칸 ${v?v:'비어 있음'}">${v||'&nbsp;'}</span>`};
+ const P=W.place;const s=k=>W_CARDS[P[k]].t.replace(/\{(b\d)\}\s?/g,(m,b)=>blank(b)+" ");
+ const wrongFb=ck&&!ok?Object.keys(ck).filter(b=>!ck[b]&&W.blanks[b]).map(b=>W_CHIP_FB[W.blanks[b]]):[];
+ return {lkey:"wb",left:`<div class="passage-head">이어 주는 말 · 끌어서 빈칸에 놓으세요</div><div class="chips" data-drop="chiptray:">${W_CHIPS.map(w=>`<span class="wchip ${W.sel===w?'sel':''}" data-drag="chip:${w}" tabindex="0" role="button">${w}</span>`).join('')}</div>
+ <p class="counter">같은 말을 여러 번 써도 돼요. 빈칸의 말을 누르거나 이곳으로 끌어 오면 지워져요.</p>
+ <div class="fb info"><b>떠올려 봐요</b>같은 점을 말할 때와 다른 점을 말할 때 쓰는 말이 달라요. 읽기에서 찾았던 신호어를 떠올려 보세요.</div>`,
+ right:`<div class="eyebrow">쓰기 ③ 이어 주는 말</div>${stemHTML("W3","빈칸에 알맞은 이어 주는 말을 넣으세요.","같은 점인지 다른 점인지 생각하고 고르세요.")}
+ <div class="essay"><p>${s("same1")} ${s("same2")}</p><p>${s("aP")} ${s("aB")}</p><p>${s("bP")} ${s("bB")}</p></div>
+ ${ok?`<div class="fb good"><b>알맞게 넣었어요.</b>‘둘 다’로 같은 점을, ‘반면에·그러나’로 다른 점을 이었어요.</div>`:''}
+ ${wrongFb.length?`<div class="fb warn"><b>주황색 빈칸을 다시 보세요.</b>${wrongFb.map(e=>`<div class="hintbox" style="color:inherit">· ${e}</div>`).join('')}</div>`:''}
+ <div class="actions"><span class="counter">채운 빈칸 ${used.length}/3${W.bChecks?` · 확인 ${W.bChecks}번`:''}</span>${ok?`<button class="btn" id="next">${nextLabel()}</button>`:`<button class="btn" id="bcheck" ${used.length===3?'':'disabled'}>확인하기</button>`}</div>`}}
+
+function rWDone(){return {full:`<div class="eyebrow">쓰기 ④ 완성</div><h2>내가 완성한 글이에요</h2><p class="lead">노랗게 표시한 말이 내가 넣은 이어 주는 말이에요. 이 글을 바탕으로 이제 말로 설명해 봐요.</p>
+ <div class="passage" style="max-width:none;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:22px 26px">${essayHTML(true)}</div>
+ <div class="actions"><span class="counter">틀 고르기 ${S.W.frame.length}번 · 문장 확인 ${S.W.checks}번 · 이어 주는 말 확인 ${S.W.bChecks}번</span><button class="btn" id="next">${nextLabel()}</button></div>`}}
+
+/* ═════════ 말하기 화면 ═════════ */
+let rec=null;let recOn=false;
+const MIC_SVG='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+function rTalk(){const T=S.T;const n=T.turns.filter(t=>t.role==="me").length;const full=n>=T_MAX;
+ const msgs=[{role:"ai",text:T_GREET},...T.turns];const avail=AI_ON;
+ return {lkey:"talk",left:`<div class="passage-head">내가 쓴 글 · 보면서 말해도 돼요</div><div class="passage">${essayHTML(false)}</div>`,
+ right:`<div class="eyebrow">말하기</div>${stemHTML("S","궁금이에게 연필과 볼펜이 어떻게 같고 다른지 말로 설명해 주세요.",`마이크를 누르고 말하면 글자로 바뀌어요. 확인한 뒤 보내기를 누르세요. ${T_MAX}번 말하면 끝나요.`)}
+ ${avail?'':`<div class="fb warn"><b>이 화면에서는 AI 친구가 대답할 수 없어요.</b>지금은 말한 내용만 기록돼요.</div>`}
+ <div class="chat" id="chat">${msgs.map(m=>`<div class="msg ${m.role==='me'?'me':'ai'} ${m.thinking?'thinking':''}"><span class="who">${m.role==='me'?'나':'궁금이'}</span>${esc(m.text)}</div>`).join('')}</div>
+ ${T.err?`<div class="fb warn"><b>${T.err}</b></div>`:''}
+ ${full?`<div class="fb info"><b>세 번 모두 말했어요.</b>${T.evalRes?'말하기 결과를 정리했어요. 돌아보기에서 확인해요.':T.evalBusy?'말한 내용을 정리하는 중이에요…':'아래 버튼을 누르면 말한 내용을 정리해요.'}</div>`:`
+ <div class="composer"><button class="mic ${recOn?'rec':''}" id="mic" aria-label="${recOn?'녹음 멈추기':'말하기 시작'}" ${T.busy?'disabled':''}>${MIC_SVG}</button><textarea id="draft" rows="2" placeholder="마이크를 누르고 말하거나, 여기에 써도 돼요" ${T.busy?'disabled':''}>${esc(T.draft)}</textarea><button class="btn send" id="send" ${T.busy||!T.draft.trim()?'disabled':''}>보내기</button></div>
+ <p class="counter" id="micTip" style="margin-top:6px">${T.micTip||''}</p>`}
+ <div class="actions"><span class="counter">${n}/${T_MAX}번 말함</span>
+ ${full&&!T.evalRes?`<button class="btn" id="evalBtn" ${T.evalBusy?'disabled':''}>말하기 마치기</button>`:`<button class="btn ${full?'':'ghost'}" id="next" ${n>=1||!avail?'':'disabled'}>${full?nextLabel():'여기서 마치고 돌아보기'}</button>`}</div>`}}
+
+function micTip(t){S.T.micTip=t;const el=$('#micTip');if(el)el.textContent=t}
+const MIC_BLOCKED="이 화면에서는 마이크를 바로 쓸 수 없어요. 태블릿 키보드의 마이크 버튼을 눌러 말하면 글자로 바뀌어요.";
+function toggleMic(){
+ if(recOn&&rec){rec.stop();return}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){micTip(MIC_BLOCKED);const d=$('#draft');if(d)d.focus();return}
+ try{rec=new SR();rec.lang="ko-KR";rec.interimResults=true;rec.continuous=false;
+  const base=S.T.draft?S.T.draft.trim()+" ":"";
+  rec.onresult=e=>{let txt="";for(const r of e.results)txt+=r[0].transcript;S.T.draft=base+txt;const d=$('#draft');if(d)d.value=S.T.draft;const sb=$('#send');if(sb)sb.disabled=!S.T.draft.trim()};
+  rec.onerror=e=>{const blocked=e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture";recOn=false;rec=null;S.T.micTip=blocked?MIC_BLOCKED:"잘 듣지 못했어요. 다시 눌러 말해 보세요.";render();if(blocked){const d=$('#draft');if(d)d.focus()}};
+  rec.onend=()=>{if(recOn){recOn=false;rec=null;render()}};
+  rec.start();recOn=true;S.T.micTip="듣고 있어요. 말을 마치면 마이크를 한 번 더 누르세요.";render()}
+ catch(e){recOn=false;rec=null;micTip(MIC_BLOCKED)}}
+
+// 궁금이 지시문(talkRules)과 판정 프롬프트는 서버 Code.gs에 있다. 문구는 시안 그대로.
+async function sendTalk(){const T=S.T;const text=T.draft.trim();if(!text||T.busy)return;
+ if(recOn&&rec){recOn=false;try{rec.stop()}catch(e){}rec=null}
+ T.turns.push({role:"me",text});T.draft="";T.err=null;T.micTip="";
+ if(!AI_ON){render();return}
+ T.busy=true;const bubble={role:"ai",text:"생각하는 중…",thinking:true};T.turns.push(bubble);render();
+ const turns=T.turns.filter(t=>t!==bubble).map(t=>({role:t.role==="me"?"user":"model",text:t.text}));
+ const drop=()=>T.turns.splice(T.turns.indexOf(bubble),1);
+ try{const res=await server("talkReply",{code:SES.code,sid:SES.sid,essay:essayText(),turns});
+  if(res&&res.ok){bubble.text=res.text;bubble.thinking=false}
+  else{drop();const code=res&&res.code;if(res&&res.detail)console.warn("talkReply",code,res.detail);
+   if(code==="off"){AI_ON=false;T.err="AI 친구를 쓸 수 없어서, 말한 내용만 기록해요."}
+   else if(code==="rate_limited")T.err="지금은 대답이 너무 많이 몰렸어요. 잠시 뒤에 다시 보내 주세요.";
+   else T.err="궁금이가 대답하지 못했어요. 다음 말을 보내 볼까요?"}}
+ catch(e){console.warn("talkReply",e);drop();T.err="궁금이가 대답하지 못했어요. 다음 말을 보내 볼까요?"}
+ finally{T.busy=false;render()}}
+function localEval(){const said=S.T.turns.filter(t=>t.role==="me").map(t=>t.text).join(" ");
+ const sigs=["둘 다","모두","그러나","반면에","하지만","그런데"].filter(w=>said.includes(w));if(/[가-힣]지만/.test(said))sigs.push("~지만");
+ return {same:/둘 다|모두|똑같|같은 점|같아/.test(said),diff:/다르|다른 점|반면|하지만|그러나|[가-힣]지만/.test(said),signals:sigs,praise:"",next:"",local:true}}
+async function evalTalk(){const T=S.T;T.evalBusy=true;render();
+ const said=T.turns.filter(t=>t.role==="me").map((t,i)=>`${i+1}. ${t.text}`).join("\n");
+ if(!AI_ON){T.evalRes=localEval();T.evalBusy=false;render();return}
+ try{const j=await server("talkEval",{code:SES.code,sid:SES.sid,said});if(!j)throw new Error("empty");
+  T.evalRes={same:j.same===true,diff:j.diff===true,signals:Array.isArray(j.signals)?j.signals.map(String).slice(0,6):[],praise:String(j.praise||""),next:String(j.next||""),local:!!j.local}}
+ catch(e){T.evalRes=localEval()}
+ finally{T.evalBusy=false;render()}}
+
+/* ═════════ 돌아보기 ═════════ */
+function saveBar(){
+ if(SES.save==="saving")return `<div class="banner">기록을 저장하는 중이에요…</div>`;
+ if(SES.save==="failed")return `<div class="fb warn" style="margin:0 0 14px"><b>기록을 저장하지 못했어요.</b>인터넷 연결을 확인하고 ‘다시 저장’을 눌러 주세요.<div class="actions" style="margin-top:8px"><span></span><button class="btn" id="resave">다시 저장</button></div></div>`;
+ if(SES.save==="saved")return `<p class="counter" style="margin:0 0 10px">기록을 저장했어요.</p>`;return ''}
+function rFinal(){
+ const d=diagnose([1,2,3,4,5,6,7,8,9]);const ok=[8,9].filter(id=>firstOk(id)).length;
+ const mis=[1,2,3,4,5,6,7,8,9].map(id=>({id,m:misOf(id)})).filter(x=>x.m);
+ const state=k=>d.amb.has(k)?"unsure":d.alpha[k]?"good":"confused";
+ const line=k=>{const s=state(k);if(s==="good")return ATTR[k].good;if(s==="unsure")return"지금 응답만으로는 판단하기 어려워요.";const m=mis.find(x=>x.m.a===k);return m?m.m.line:"이 능력이 필요한 문제 중 다시 생각해야 했던 문제가 있었어요."};
+ const groups=[["good","잘 보여요"],["confused","아직 헷갈려요"],["unsure","더 풀어 봐야 알아요"]];
+ const confused=[0,1,2,3].filter(k=>state(k)==="confused");const act=confused.length?ATTR[confused[0]].act:null;
+ const W=S.W,T=S.T,ev=T.evalRes;const nTalk=T.turns.filter(t=>t.role==="me").length;const wDone=W.bChecked&&Object.values(W.bChecked).every(Boolean);
+ return {full:`${saveBar()}${S.example?`<div class="banner">예시 학생의 응답이 섞인 결과예요. 실제 학생 데이터가 아닙니다.</div>`:''}
+ <div class="eyebrow">돌아보기</div><h2>설명하는 글, 나는 이만큼 해냈어요</h2><p class="lead">읽고, 쓰고, 말한 과정을 모아 본 결과예요. 점수는 보여 주지 않아요.</p>
+ <div class="rsec"><h3>읽기</h3><span>9문항으로 살펴본 네 가지 힘</span></div>
+ <div class="mirror"><div><small>세트 C 처음 예측</small><strong>${S.predC!==null?CONF[S.predC]:'—'}</strong></div><div><small>세트 C 첫 시도에 맞힌 문항</small><strong>${ok} / 2</strong></div></div>
+ <div class="attrs">${groups.map(([s,t])=>{const ks=[0,1,2,3].filter(k=>state(k)===s);if(!ks.length)return'';
+  return `<div class="agroup"><h3><span class="dot ${s}" aria-hidden="true"></span>${t}</h3>${ks.map(k=>`<div class="aitem"><strong>${ATTR[k].name}</strong><span>${line(k)}</span></div>`).join('')}</div>`}).join('')}</div>
+ <div class="rsec"><h3>쓰기</h3><span>연필과 볼펜을 견주는 글</span></div>
+ ${wDone?`<dl class="kv"><dt>틀 고르기</dt><dd>${W.frame[0]==="table"?'처음에 알맞은 틀을 골랐어요.':'한 번 더 생각해서 알맞은 틀을 찾았어요.'}</dd>
+  <dt>문장 놓기</dt><dd>${W.checks<=1?'한 번에 글의 틀에 맞게 놓았어요.':`${W.checks}번 확인하며 고쳐 놓았어요.`} 어울리지 않는 문장도 골라냈어요.</dd>
+  <dt>이어 주는 말</dt><dd>${W.bChecks<=1?'같은 점과 다른 점에 맞는 말을 한 번에 넣었어요.':`${W.bChecks}번 확인하며 알맞은 말을 찾았어요.`}</dd></dl>`:'<p class="counter">쓰기를 아직 마치지 않았어요.</p>'}
+ <div class="rsec"><h3>말하기</h3><span>궁금이에게 설명하기</span></div>
+ ${nTalk?`<dl class="kv"><dt>말한 횟수</dt><dd>${nTalk}번</dd>${ev?`<dt>같은 점</dt><dd>${ev.same?'말했어요':'아직 말하지 않았어요'}</dd><dt>다른 점</dt><dd>${ev.diff?'말했어요':'아직 말하지 않았어요'}</dd><dt>쓴 견주는 말</dt><dd>${ev.signals.length?ev.signals.map(esc).join(', '):'아직 없어요'}</dd>${ev.praise?`<dt>잘한 점</dt><dd>${esc(ev.praise)}</dd>`:''}${ev.next?`<dt>다음에</dt><dd>${esc(ev.next)}</dd>`:''}`:''}</dl>`:'<p class="counter">말하기를 아직 하지 않았어요.</p>'}
+ <div class="rsec"><h3>다음에 해 볼 것 하나</h3></div>
+ <div class="next">${act||'지금처럼 신호어를 먼저 찾고, 같은 점과 다른 점을 나누어 말하는 습관을 이어 가요.'}</div>
+ <p class="lead" style="margin-bottom:8px">이 결과가 내가 생각한 나와 비슷한가요?</p>
+ <div class="conf">${["비슷해요","조금 달라요","많이 달라요"].map((t,i)=>`<button class="opt ${S.agree===i?'sel':''}" data-agree="${i}">${t}</button>`).join('')}</div>
+ ${S.agree!==null?`<div class="fb good"><b>기록했어요.</b>${S.agree===0?'내 판단과 결과가 맞아 들어갔어요.':'다르게 느낀 점은 선생님과 이야기해 보면 좋아요. 다음 세트를 풀면 결과가 더 정확해져요.'}</div>`:''}
+ <div class="actions"><button class="btn ghost" id="teacher">${S.teacher?'교사·설계자 보기 닫기':'교사·설계자 보기'}</button><button class="btn ghost" id="reset">처음부터 다시</button></div>${S.teacher?teacherView(d):''}`}}
+
+function teacherView(d){
+ const prof=a=>a.map((v,k)=>`${ATTR[k].code} ${v}`).join(' · ');
+ const rules=S.rules?[["all","속성 모두 갖춤 → 근거 찾기 선택"],["a4","A4 미숙달·M3 → 8번에 순서 바꿔 보기 추가"],["a1","A1 미숙달·M1·M5 → 9번 전 대상 세기"],["over","과신 → 세트 C 예측 전 지난 결과 보여 줌"]].filter(([k])=>S.rules[k]).map(([,t])=>t):[];
+ const T=S.T;
+ return `<div class="teacher"><h3>읽기: 응답 벡터와 Q행렬</h3>
+ <div class="tbl"><table><thead><tr><th>문항</th><th>세트</th><th>A1</th><th>A2</th><th>A3</th><th>A4</th><th>첫 시도</th><th>오답 코드</th></tr></thead><tbody>
+ ${[1,2,3,4,5,6,7,8,9].map(id=>{const o=firstOk(id);const m=misOf(id);return `<tr><td>${id}</td><td>${ITEMS[id].set}</td>${Q[id].map(q=>`<td>${q}</td>`).join('')}<td>${o===null?'<span class="pill m">미응답</span>':`<span class="pill ${o?'g':'w'}">${o?1:0}</span>`}</td><td>${m?m.code:'—'}</td></tr>`}).join('')}
+ </tbody></table></div>
+ <p><b>분류된 속성 조합</b>: ${prof(d.alpha)} (이상 응답 패턴과 다른 문항 수 ${d.dist})</p>
+ <p><b>같은 거리의 조합</b>: ${d.nAll}개${d.nAll>1?` → 오답 코드로 가른 뒤 ${d.tied.length}개 남음`:''}${d.amb.size?` · 판단 보류 속성: ${[...d.amb].map(k=>ATTR[k].code).join(', ')}`:''}</p>
+ <p><b>세트 C에 적용된 적응 규칙</b>: ${rules.length?rules.join(' / '):'없음'}</p>
+ <h3 style="margin-top:14px">쓰기·말하기 기록</h3>
+ <p>틀 고르기 시도 ${S.W.frame.map(k=>k==="table"?"정답":k).join(' → ')||'—'} · 문장 놓기 확인 ${S.W.checks}번 · 이어 주는 말 확인 ${S.W.bChecks}번</p>
+ <p>말하기 ${T.turns.filter(t=>t.role==="me").length}번${T.evalRes?` · 판정 ${T.evalRes.local?'(AI 없이 낱말 찾기로 판정)':'(AI 판정)'}: 같은 점 ${T.evalRes.same?'○':'×'}, 다른 점 ${T.evalRes.diff?'○':'×'}`:''}</p>
+ <p class="counter">쓰기·말하기 기록은 Q행렬 진단에 넣지 않았어요. 학급 분포는 여러 학생의 응답이 모여야 보여요.</p></div>`}
+
+/* ═════════ 설계 노트 ═════════ */
+function renderNote(){
+ const sc=cur();let h,t,p,d=[];const it=sc.id?ITEMS[sc.id]:null;
+ if(sc.k==="intro"){h="전체";t="읽기 → 쓰기 → 말하기";p="읽기 9문항으로 구조 파악 속성을 진단하고, 같은 단원 목표를 쓰기(문장 배열)와 말하기(AI 친구에게 설명)로 이어 갑니다.";d=[["진단 방식","읽기만 Q행렬 비모수 분류. 쓰기·말하기는 과정 기록으로 돌려줌"],["화면","좌측 지문 고정, 우측 문항. 좁은 화면에서는 위아래로 쌓임"]]}
+ else if(sc.k==="single"){h=`읽기 · 세트 A · ${sc.id}번`;const a=Q[sc.id].indexOf(1);t=`단일 속성: ${ATTR[a].code}`;
+  p={1:"신호어를 모두 뺀 글로 대상 수만 묻습니다. ‘바다’를 대상으로 세는 오답을 넣었습니다.",2:"대상 수는 문장에서 이미 드러나게 하고, 견주는 말만 판단하게 했습니다.",3:"구조 이름은 묻지 않고 차례 말만 고르게 했습니다. 정답 4개만 빠짐없이 골라야 맞음으로 칩니다.",4:"신호어와 대상 수 단서를 모두 뺀 번호 목록으로, 순서를 바꿔도 되는지만 판단하게 했습니다."}[sc.id];
+  d=[["Q행렬 행",Q[sc.id].join(' ')],["운영","예측·돌아보기 없이 정오만 바로 알림"]]}
+ else if(sc.k==="trans"){h="읽기 · 세트 A → B";t="응답은 진단으로 쌓인다";p="세트 A 결과는 학생에게 정오만 보여 주고, 진단에는 세트 B·C와 함께 씁니다."}
+ else if(sc.k==="pred"){h=`읽기 · 세트 ${sc.set} 시작`;t="확신도 예측";p="세트 앞에서 한 번 받고, 세트를 마친 뒤 첫 시도 결과와 맞대어 보여 줍니다.";
+  if(sc.set==="C"&&S.rules){const r=S.rules;d=[["중간 진단 (1~7번)",r.d.alpha.map((v,k)=>`${ATTR[k].code} ${v}`).join(' · ')],["적용될 규칙",[r.all&&"근거 찾기 선택",r.a4&&"8번에 순서 바꿔 보기 추가",r.a1&&"9번 전 대상 세기",r.over&&"예측 전 지난 결과 보여 줌"].filter(Boolean).join(', ')||"없음"]]}else d=[["이론","메타인지 보정(calibration)"]]}
+ else if(sc.k==="count"){h="읽기 · 9번 · 적응";t="대상 세기 질문 추가";p="세트 A·B에서 A1이 미숙달이거나 M1·M5 오답이 나와 이 질문이 들어갔습니다. 진단 점수에는 넣지 않습니다."}
+ else if(sc.k==="solve"){h=`읽기 · 세트 ${it.set} · ${sc.id}번`;t=sc.id===9?"변별 문항: 두 과정의 비교":sc.id===8?"변별 문항: ‘먼저’가 있는 열거":"오답별 피드백 + 재시도";
+  p={5:"오답 ②③④는 각각 M5, M1, M2를 겨냥합니다.",6:"③ 열거 오답은 A4 오류, ① 비교·대조 오답은 A1 오류로 기록합니다.",7:"② 순서 오답은 서수어를 보고 순서로 읽는 M3입니다.",8:"6번과 Q행렬 행이 같지만 정답 구조가 반대입니다. 차례 말만 보고 순서로 고르는 학생을 걸러 냅니다.",9:"비교·대조와 순서를 함께 판단해야 합니다. 선택지를 정리 틀 그림으로 바꿨습니다."}[sc.id];
+  d=[["Q행렬 행",Q[sc.id].join(' ')],["진단에 쓰는 값","첫 시도의 정오 + 고른 오답의 코드"]]}
+ else if(sc.k==="evid"){h=`읽기 · 세트 ${it.set} · ${sc.id}번 근거`;t=evidOptional(sc.id)?"점차 줄이기: 근거 찾기 선택":"근거 표시";
+  p=sc.id===8&&S.rules&&S.rules.a4?"A4 미숙달 신호가 있어 ‘순서를 바꿔 보기’ 과업이 추가됐습니다.":sc.id===9?"견주는 말과 차례 말을 둘 다 찾아야 넘어갈 수 있습니다.":"구조를 판단한 근거를 왼쪽 지문에서 직접 찾게 합니다. 신호어가 아닌 말을 누르면 기록됩니다.";
+  d=[["AaL 기능","우연히 맞힌 정답을 학생 스스로 걸러 냄"],["진단 반영","근거 찾기는 진단 점수에 넣지 않고 적응 규칙에만 씀"]]}
+ else if(sc.k==="org"){h=`읽기 · 세트 B · ${sc.id}번 정리`;t=it.organize==="cmp"?"정리 틀: 같은 점/다른 점 표":"정리 틀: 차례 칸";p="구조를 고르는 것에서 그 구조로 요약하는 것으로 넘어가는지 확인합니다.";d=[["성취기준","[6국02-02] 글의 구조를 고려해 내용 요약"]]}
+ else if(sc.k==="reflectB"){h="읽기 · 세트 B 끝";t="세트 단위 돌아보기";p="예측과 첫 시도 결과를 나란히 보여 줍니다. 이 시점의 응답(1~7번)으로 중간 진단을 해 세트 C의 비계를 정합니다."}
+ else if(sc.k==="wFrame"){h="쓰기 ①";t="읽기에서 쓰기로: 틀 고르기";p="읽기에서 글의 짜임을 ‘찾던’ 학생이 이번에는 쓸 글의 짜임을 ‘고릅니다’. 이해에서 표현으로 옮겨 가는지 봅니다.";d=[["연계 속성","A1 대상 수 파악"],["선택지","읽기 9번과 같은 정리 틀 그림을 재사용"]]}
+ else if(sc.k==="wPlace"){h="쓰기 ②";t="문장 생성 대신 문장 배열";p="초등 학생에게 문장을 직접 쓰게 하면 쓰기 부담이 구조 판단을 가립니다. 문장은 주고, 글의 틀에 맞게 배열하는 판단만 보게 했습니다.";d=[["방해 문장","순서 글 문장 1개(‘먼저 연필깎이에…’)로 글의 통일성 판단을 봄"],["다른 점 칸","같은 기준끼리 한 줄에 놓게 해 비교의 짝을 의식하게 함"],["조작","끌어다 놓기와 누르고 놓기를 모두 지원(터치·마우스·키보드)"]]}
+ else if(sc.k==="wBlank"){h="쓰기 ③";t="이어 주는 말 넣기";p="읽기에서 찾던 견주는 말(A2)을 이번에는 직접 골라 넣습니다. ‘먼저’, ‘그래서’는 다른 구조의 말로 방해 선택지 역할을 합니다.";d=[["정답 허용","다른 점 빈칸은 ‘반면에’와 ‘그러나’ 모두 정답"]]}
+ else if(sc.k==="wDone"){h="쓰기 ④";t="완성한 글 보여 주기";p="학생이 만든 글을 한 편으로 이어 보여 줍니다. 이 글이 말하기의 발판이 됩니다."}
+ else if(sc.k==="talk"){h="말하기";t="AI 친구에게 말로 설명하기";p="학생이 말하면 글자로 바뀌고, 확인한 뒤 보냅니다. AI 친구 ‘궁금이’는 정답을 말하지 않고 같은 점·다른 점을 나누어 말하도록 되묻습니다.";
+  d=[["음성 입력","브라우저 음성 인식을 먼저 시도하고, 막혀 있으면 태블릿 키보드의 음성 입력을 안내"],["AI 응답","서버의 callLLM()으로 부름(시연: Gemini 무료 등급). AI_PROVIDER=off이면 대답 없이 기록만 함"],["판정","3번 말한 뒤 AI가 같은 점·다른 점·견주는 말 사용을 판정. AI를 못 쓰면 낱말 찾기로 대신함"],["주의","판정은 시안이며 검증되지 않음"]]}
+ else {h="돌아보기";t="세 영역을 한 화면에";p="읽기는 Q행렬 진단으로, 쓰기·말하기는 과정 기록으로 돌려줍니다. 다음 행동은 하나만 보여 줍니다.";
+  d=[["잘 보여요","숙달로 분류, 판단 보류 아님"],["아직 헷갈려요","미숙달로 분류"],["더 풀어 봐야 알아요","같은 거리 조합끼리 갈리는 속성, 또는 측정 3회 미만"],["자기 평가","진단과 학생 자기 인식의 일치를 묻는 것도 AaL의 일부"]]}
+ const dr=$('#drawer');dr.className="drawer"+(S.notes?" open":"");
+ dr.innerHTML=`<button class="x" id="noteX" aria-label="설계 노트 닫기">×</button><h4>설계 노트 · ${h}</h4><div class="t">${t}</div><p>${p}</p><dl>${d.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+ $('#noteX').onclick=()=>{S.notes=false;renderNote();renderTop()}}
+
+/* ═════════ 예시 학생 ═════════ */
+const sg=(id,ch,ok)=>{R(id).choice=ch;R(id).first=!!ok};
+const tr=(id,t,hits)=>{R(id).tries=t;R(id).hits=new Set(hits)};
+const DEMO=[
+ {name:"‘첫째·둘째’를 순서로 읽는 학생",what:"8번 근거 찾기에 ‘순서 바꿔 보기’ 질문이 붙어요",
+  fill(){sg(1,"b",1);sg(2,"c",1);R(3).multi=new Set(ITEMS[3].ans);R(3).first=true;sg(4,"b",0);S.predB=0;tr(5,["cmp"],["모두","둘 다","그러나"]);tr(6,["seq"],["먼저","다음으로","그런 다음","마지막으로"]);tr(7,["seq","list"],["첫째","둘째","셋째"])}},
+ {name:"대상이 몇 가지인지 헷갈리는 학생",what:"9번 앞에 ‘대상 세기’ 화면이 하나 더 들어가요",
+  fill(){sg(1,"c",0);sg(2,"c",1);R(3).multi=new Set(ITEMS[3].ans);R(3).first=true;sg(4,"a",1);S.predB=1;tr(5,["list","cmp"],["모두","그러나","반면에"]);tr(6,["seq"],["먼저","다음으로","이어서","마지막으로"]);tr(7,["list"],["첫째","둘째","셋째"])}},
+ {name:"모두 잘 해낸 학생",what:"8·9번 근거 찾기를 할지 학생이 골라요",
+  fill(){sg(1,"b",1);sg(2,"c",1);R(3).multi=new Set(ITEMS[3].ans);R(3).first=true;sg(4,"a",1);S.predB=0;tr(5,["cmp"],["모두","둘 다","그러나"]);tr(6,["seq"],["먼저","다음으로","그런 다음","마지막으로"]);tr(7,["list"],["첫째","둘째","셋째"])}},
+ {name:"자신 있었지만 많이 틀린 학생",what:"세트 C 예측 전에 지난 예측과 결과를 먼저 보여 줘요",
+  fill(){sg(1,"b",1);sg(2,"c",1);R(3).multi=new Set(ITEMS[3].ans);R(3).first=true;sg(4,"a",1);S.predB=0;tr(5,["cause","cmp"],["모두","둘 다","그러나"]);tr(6,["cause","seq"],["먼저","다음으로","그런 다음","마지막으로"]);tr(7,["list"],["첫째","둘째","셋째"])}}];
+function startDemo(i){newRun();S.example=true;DEMO[i].fill();S.pos=screens().findIndex(s=>s.k==='pred'&&s.set==='C');render()}
+function jumpWrite(){newRun();S.example=true;DEMO[0].fill();computeRules();S.predC=0;tr(8,["seq","list"],["먼저","또한","마지막으로"]);R(8).swap="yes";tr(9,["seq2"],["모두","그러나","먼저","다음으로"]);S.pos=screens().findIndex(s=>s.k==='wFrame');render()}
+
+/* ═════════ 끌어다 놓기 (포인터 끌기 + 누르고 놓기) ═════════ */
+function dropInto(src,dst){const W=S.W;const i=src.indexOf(":"),j=dst.indexOf(":");const sk=src.slice(0,i),sv=src.slice(i+1),dk=dst.slice(0,j),dv=dst.slice(j+1);
+ if(sk==="card"){const from=slotOf(sv);
+  if(dk==="slot"){const occ=W.place[dv];if(from)delete W.place[from];if(occ&&occ!==sv&&from)W.place[from]=occ;W.place[dv]=sv}
+  else if(dk==="tray"){if(from)delete W.place[from]}
+  W.checked=null}
+ else if(sk==="chip"){if(dk==="blank"){W.blanks[dv]=sv;W.bChecked=null}}
+ else if(sk==="bchip"){const v=W.blanks[sv];if(dk==="blank"&&v&&dv!==sv){const o=W.blanks[dv];W.blanks[dv]=v;W.blanks[sv]=o||null}else if(dk==="chiptray"){W.blanks[sv]=null}W.bChecked=null}
+ W.sel=null;render()}
+function tapSelect(src){const W=S.W;const i=src.indexOf(":");const sk=src.slice(0,i),sv=src.slice(i+1);
+ if(sk==="bchip"){if(W.sel&&!W_CARDS[W.sel]){dropInto("chip:"+W.sel,"blank:"+sv);return}W.blanks[sv]=null;W.bChecked=null;W.sel=null;render();return}
+ W.sel=W.sel===sv?null:sv;render()}
+function tapDrop(dst){const W=S.W;if(!W.sel)return;const isCard=!!W_CARDS[W.sel];const kind=dst.slice(0,dst.indexOf(":"));
+ if(isCard&&(kind==="slot"||kind==="tray"))dropInto("card:"+W.sel,dst);else if(!isCard&&kind==="blank")dropInto("chip:"+W.sel,dst)}
+function initDnD(){
+ const m=$('#main');
+ m.querySelectorAll('[data-drag]').forEach(el=>{
+  el.addEventListener('pointerdown',e=>{if(e.button>0)return;const src=el.dataset.drag;const sx=e.clientX,sy=e.clientY;let ghost=null,over=null,ox=0,oy=0;
+   const move=ev=>{
+    if(!ghost&&Math.hypot(ev.clientX-sx,ev.clientY-sy)>6){const r=el.getBoundingClientRect();ox=sx-r.left;oy=sy-r.top;ghost=el.cloneNode(true);ghost.classList.add('ghost');ghost.classList.remove('sel');ghost.style.width=r.width+'px';document.body.appendChild(ghost);el.classList.add('dragging')}
+    if(ghost){ev.preventDefault();ghost.style.left=(ev.clientX-ox)+'px';ghost.style.top=(ev.clientY-oy)+'px';
+     const t=document.elementFromPoint(ev.clientX,ev.clientY);const z=t&&t.closest('[data-drop]');if(over&&over!==z)over.classList.remove('over');if(z){z.classList.add('over');over=z}else over=null}};
+   const up=ev=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
+    if(ghost){ghost.remove();el.classList.remove('dragging');if(over){over.classList.remove('over');dropInto(src,over.dataset.drop)}else if(src.startsWith("bchip"))dropInto(src,"chiptray:");else render()}
+    else if(ev.type==="pointerup")tapSelect(src)};
+   window.addEventListener('pointermove',move,{passive:false});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)});
+  el.addEventListener('keydown',e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();tapSelect(el.dataset.drag)}})});
+ m.querySelectorAll('[data-drop]').forEach(z=>{
+  z.addEventListener('click',e=>{if(e.target.closest('[data-drag]'))return;tapDrop(z.dataset.drop)});
+  z.addEventListener('keydown',e=>{if((e.key==="Enter"||e.key===" ")&&!e.target.closest('[data-drag]')){e.preventDefault();tapDrop(z.dataset.drop)}})})}
+
+/* ═════════ 이벤트 ═════════ */
+function go(){S.pos++;S.W.sel=null;render()}
+function bind(){
+ const sc=cur();const r=sc.id?R(sc.id):null;const m=$('#main');const q=s=>m.querySelectorAll(s);const one=s=>m.querySelector(s);
+ const nx=one('#next');if(nx)nx.onclick=go;
+ q('[data-demo]').forEach(b=>b.onclick=()=>startDemo(+b.dataset.demo));
+ const jw=one('#jumpW');if(jw)jw.onclick=jumpWrite;
+ q('[data-pick1]').forEach(b=>b.onclick=()=>{r.choice=b.dataset.pick1;render()});
+ q('[data-multi]').forEach(b=>b.onclick=()=>{const w=b.dataset.multi;r.multi.has(w)?r.multi.delete(w):r.multi.add(w);render()});
+ const sb=one('#submit');if(sb)sb.onclick=()=>{const it=ITEMS[sc.id];markFirst(sc.id);r.first=it.kind==="multi"?(r.multi.size===it.ans.length&&it.ans.every(w=>r.multi.has(w))):r.choice===it.ans;render()};
+ q('[data-conf]').forEach(b=>b.onclick=()=>{S[b.dataset.key]=+b.dataset.conf;render()});
+ q('[data-count]').forEach(b=>b.onclick=()=>{r.count=b.dataset.count;render()});
+ q('[data-opt]').forEach(b=>b.onclick=()=>{markFirst(sc.id);r.tries.push(b.dataset.opt);render()});
+ q('[data-ev]').forEach(b=>b.onclick=()=>{if(b.dataset.ev==='go')r.started=true;else r.skipped=true;render()});
+ const us=one('#undoSkip');if(us)us.onclick=()=>{r.skipped=false;r.started=true;render()};
+ q('[data-swap]').forEach(b=>b.onclick=()=>{r.swap=b.dataset.swap;render()});
+ if(sc.k==='evid'){
+  q('.taps .sig').forEach(s=>{if(r.hits.has(s.dataset.s))s.classList.add('hit');s.tabIndex=0;s.setAttribute('role','button');
+   s.onclick=s.onkeydown=e=>{if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();r.hits.add(s.dataset.s);render()}});
+  q('.taps .word').forEach(w=>{w.tabIndex=0;w.setAttribute('role','button');if(r.missed.has(w.textContent))w.classList.add('miss');
+   w.onclick=w.onkeydown=e=>{if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();if(r.missed.has(w.textContent))return;r.missed.add(w.textContent);r.misses++;render()}})}
+ q('[data-pick]').forEach(b=>b.onclick=()=>{r.pick=r.pick===b.dataset.pick?null:b.dataset.pick;render()});
+ q('[data-bin]').forEach(b=>{const f=e=>{if(e.type==='keydown'&&e.key!=='Enter')return;if(e.target.closest('[data-back]'))return;if(!r.pick)return;r.placed[b.dataset.bin].push(r.pick);r.pick=null;render()};b.onclick=f;b.onkeydown=f});
+ q('[data-back]').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.from;r.placed[k]=r.placed[k].filter(x=>x!==b.dataset.back);render()});
+ q('[data-seq]').forEach(b=>b.onclick=()=>{r.placed.push(b.dataset.seq);render()});
+ const sbk=one('[data-seqback]');if(sbk)sbk.onclick=()=>{r.placed.pop();render()};
+ q('[data-wframe]').forEach(b=>b.onclick=()=>{S.W.frame.push(b.dataset.wframe);render()});
+ const wc=one('#wcheck');if(wc)wc.onclick=()=>{S.W.checks++;S.W.checked=wSlotOk();render()};
+ const bc=one('#bcheck');if(bc)bc.onclick=()=>{S.W.bChecks++;const ck={};for(const b in W_BLANK_OK)ck[b]=W_BLANK_OK[b].includes(S.W.blanks[b]);S.W.bChecked=ck;render()};
+ if(sc.k==="wPlace"||sc.k==="wBlank")initDnD();
+ const d=one('#draft');if(d){d.oninput=()=>{S.T.draft=d.value;const s=one('#send');if(s)s.disabled=S.T.busy||!d.value.trim()};d.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendTalk()}}}
+ const sd=one('#send');if(sd)sd.onclick=sendTalk;
+ const mc=one('#mic');if(mc)mc.onclick=toggleMic;
+ const eb=one('#evalBtn');if(eb)eb.onclick=evalTalk;
+ if(sc.k==="talk"){const c=one('#chat');if(c&&c.lastElementChild)c.lastElementChild.scrollIntoView({block:"nearest"})}
+ q('[data-agree]').forEach(b=>b.onclick=()=>{S.agree=+b.dataset.agree;render();saveAll("final")});
+ const tv=one('#teacher');if(tv)tv.onclick=()=>{S.teacher=!S.teacher;render()};
+ const rs=one('#reset');if(rs)rs.onclick=()=>{if(SES.test)newRun();else{SES.code=null;SES.save="idle";CODE_UI.val=""}render()};
+ const rv=one('#resave');if(rv)rv.onclick=()=>saveAll("final");
+}
+render();
+</script>
