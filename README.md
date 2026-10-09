@@ -2,6 +2,8 @@
 
 5학년 1학기 4단원 ‘설명하는 글의 구조’를 읽기 9문항 → 쓰기 → 말하기(AI 친구 ‘궁금이’)로 진단하는 AaL(Assessment as Learning) 앱이다. 원본 시안은 `aal-unit.html`이고, 이식 명세는 `SPEC.md`에 있다.
 
+같은 단원의 **총괄평가 앱**은 `summative/` 폴더에 따로 있다(설치는 `summative/README.md`).
+
 ## 파일
 
 | 파일 | 내용 |

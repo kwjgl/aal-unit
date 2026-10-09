@@ -1,0 +1,256 @@
+<script>
+/* ═════════ 교사·설계자 화면 ═════════
+ * 자료는 교사 코드로 받은 token이 있어야 서버가 내려준다. 통계는 여기서 계산한다.
+ */
+const T={token:null,tab:"score",includeTest:true,data:null,busy:"",msg:"",blind:false,cur:null,draft:null,ai:null,ang:null};
+const TABS_T=[["score","서답형 채점"],["summary","결과 요약"],["items","문항 분석"],["design","설계 보기"]];
+const RUBRIC=[["struct","구조",["견주는 내용이 없다","같은 점이나 다른 점 가운데 하나만 썼다","같은 점과 다른 점을 모두 쓰고, 둘을 나누어 썼다"]],
+ ["signal","신호어",["없거나 잘못 썼다","같은 점이나 다른 점을 알리는 말을 알맞게 1개 이상 썼다"]],
+ ["content","내용",["메모와 맞는 내용이 없다","1~2가지를 썼거나, 메모와 다른 내용이 섞였다","메모와 맞는 내용을 3가지 이상 정확히 썼다"]]];
+const BAND={"하":[0.7,1.01],"중":[0.4,0.8],"상":[0,0.6]};
+
+function openTeacher(token){T.token=token;S.screen="teacher";S.test=false;tLoad()}
+async function tCall(fn,arg){
+ try{return await server(fn,Object.assign({token:T.token},arg||{}))}
+ catch(e){const m=String(e&&e.message||e);
+  if(m.indexOf("teacher_expired")>=0){T.token=null;S.screen="code";S.err="교사 화면 입장 시간이 지났어요. 교사 코드를 다시 넣어 주세요.";render();throw e}
+  T.msg="오류: "+m;renderTeacher();throw e}
+}
+async function tLoad(msg){T.busy="불러오는 중…";renderTeacher();
+ try{T.data=await tCall("tData");T.busy="";T.msg=msg||"";if(!T.ang)T.ang=angInit(T.data.angoff);renderTeacher()}catch(e){T.busy="";renderTeacher()}}
+
+/* ═════════ 통계 ═════════ */
+const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
+const vari=a=>{const m=mean(a);return a.length?mean(a.map(x=>(x-m)*(x-m))):0};
+function corr(x,y){const mx=mean(x),my=mean(y);let sxy=0,sx=0,sy=0;
+ for(let i=0;i<x.length;i++){sxy+=(x[i]-mx)*(y[i]-my);sx+=(x[i]-mx)**2;sy+=(y[i]-my)**2}
+ return sx>0&&sy>0?sxy/Math.sqrt(sx*sy):null}
+function itemScores(r,key){return key.map((k,j)=>j<5?(r.r[j]===k.answer?k.points:0):(r.w?r.w.score:0))}
+function levelOf(t,c,L){return t>=c[0]?L[0]:t>=c[1]?L[1]:t>=c[2]?L[2]:L[3]}
+function rowsIn(){return T.data.rows.filter(r=>r.submitted_at&&(T.includeTest||!r.test))}
+
+function computeStats(rows,key){
+ const sc=rows.filter(r=>r.w);const n=sc.length;
+ const X=sc.map(r=>itemScores(r,key)),tot=X.map(x=>x.reduce((s,v)=>s+v,0));
+ const order=tot.map((t,i)=>i).sort((a,b)=>tot[b]-tot[a]);
+ const g=n?Math.max(1,Math.round(n*0.27)):0;const up=order.slice(0,g),lo=order.slice(n-g);
+ const items=key.map((k,j)=>{
+  const v=X.map(x=>x[j]);const rest=tot.map((t,i)=>t-v[i]);
+  const it={k:k,p:n?mean(v)/k.points:null,rit:n>2?corr(v,rest):null,
+   D:g?(mean(up.map(i=>v[i]))-mean(lo.map(i=>v[i])))/k.points:null};
+  if(j<5){const opt=o=>{const c=ix=>ix.filter(i=>sc[i].r[j]===o).length/(ix.length||1);
+    return {o:o,all:c(sc.map((_,i)=>i)),up:c(up),lo:c(lo),right:o===k.answer}};
+   it.opts=[1,2,3,4,null].map(opt)}
+  else it.crit=RUBRIC.map(([c,name])=>({name:name,max:T.data.rubricMax[c],m:mean(sc.map(r=>r.w[c]))}));
+  if(it.p!=null){const b=BAND[k.expected_difficulty];it.band=it.p<b[0]?"예상보다 어려움":it.p>=b[1]?"예상보다 쉬움":""}
+  return it});
+ const k=key.length;const vt=vari(tot);
+ const alpha=n>1&&vt>0?k/(k-1)*(1-key.reduce((s,_,j)=>s+vari(X.map(x=>x[j])),0)/vt):null;
+ return {n:n,tot:tot,mean:mean(tot),sd:Math.sqrt(vari(tot)),min:n?Math.min(...tot):null,max:n?Math.max(...tot):null,items:items,alpha:alpha,g:g,sc:sc}
+}
+
+/* ═════════ 그리기 ═════════ */
+function renderTeacher(){
+ $("#top").innerHTML=`<div class="top-in"><span class="brand">설명하는 글 구조 · 총괄평가</span><span class="stage on">교사·설계자 화면</span>
+ <nav class="tabs" role="tablist">${TABS_T.map(([k,t])=>`<button class="tab ${T.tab===k?'on':''}" role="tab" aria-selected="${T.tab===k}" data-ttab="${k}">${t}</button>`).join('')}</nav>
+ <button class="notebtn" id="tExit">나가기</button></div>`;
+ const d=T.data;
+ let body="";
+ if(!d)body=`<p class="lead">${T.busy||esc(T.msg)||'자료가 없어요.'}</p>`;
+ else body=toolbar()+({score:tScoreView,summary:tSummaryView,items:tItemsView,design:tDesignView})[T.tab]();
+ $("#main").innerHTML=`<div class="single"><div class="col wide">${body}</div></div>`;
+ tBind();
+}
+function toolbar(){const d=T.data;const all=d.rows.filter(r=>r.submitted_at);
+ const nSim=all.filter(r=>r.sim).length,nTest=all.filter(r=>r.test).length;
+ return `<div class="tbar"><label class="chk"><input type="checkbox" id="tIncl" ${T.includeTest?'checked':''}> 시연용 기록 포함 <span class="counter">(DEMO·예시 학급 ${nTest}건)</span></label>
+ <span class="grow"></span>
+ <button class="notebtn" id="tReload">새로고침</button>
+ ${nSim?`<button class="notebtn" id="tSimDel">예시 학급 지우기</button>`:`<button class="notebtn" id="tSim">예시 학급 30명 만들기</button>`}
+ <button class="notebtn" id="tRecalc" title="key 탭에서 정답·배점을 고친 뒤 누르세요">다시 채점</button>
+ <a class="notebtn" href="${esc(d.sheetUrl)}" target="_blank" rel="noopener">시트 열기</a></div>
+ ${T.busy||T.msg?`<div class="fb ${T.msg.indexOf('오류')===0?'warn':'info'}"><b>${esc(T.busy||T.msg)}</b></div>`:''}`}
+
+function tScoreView(){
+ const rows=rowsIn();const todo=rows.filter(r=>!r.w);
+ if(!rows.length)return `<h2>서답형 채점</h2><p class="lead">아직 제출한 답안이 없어요. 학생 응시를 기다리거나, 위의 ‘예시 학급 30명 만들기’로 시연용 기록을 만들어 보세요.</p>`;
+ if(!T.cur||!rows.find(r=>r.sid===T.cur))T.cur=(todo[0]||rows[0]).sid;
+ const r=rows.find(x=>x.sid===T.cur);
+ if(!T.draft||T.draft.sid!==r.sid)T.draft={sid:r.sid,struct:r.w?r.w.struct:null,signal:r.w?r.w.signal:null,content:r.w?r.w.content:null};
+ const dr=T.draft;const ready=RUBRIC.every(([c])=>dr[c]!=null);
+ const sum=ready?RUBRIC.reduce((s,[c])=>s+dr[c],0):null;
+ const idx=rows.indexOf(r);
+ return `<div class="rsec"><h3>서답형 채점</h3><span>미채점 ${todo.length}건 · 전체 ${rows.length}건</span></div>
+ <div class="tbar"><label class="chk"><input type="checkbox" id="tBlind" ${T.blind?'checked':''}> 코드 가리고 채점</label><span class="grow"></span>
+ <button class="notebtn" id="tPrev" ${idx<=0?'disabled':''}>이전 답안</button><button class="notebtn" id="tNext" ${idx>=rows.length-1?'disabled':''}>다음 답안</button>
+ ${todo.length?`<button class="notebtn" id="tTodo">다음 미채점</button>`:''}</div>
+ <div class="scoregrid"><div>
+  <div class="passage-head"><b>${T.blind?`답안 ${idx+1}`:esc(r.code)}</b>${r.test?'<span class="pill m">시연</span>':''} ${r.w?`<span class="pill g">채점함 · ${r.w.score}점${r.scorer?' · '+esc(r.scorer):''}</span>`:'<span class="pill w">미채점</span>'}</div>
+  <div class="ans-text">${r.w_text.trim()?esc(r.w_text):'<span class="counter">(쓴 내용 없음)</span>'}</div>
+  <details class="memo-ref"><summary>메모 보기</summary>${PASSAGES.memo.html}</details>
+ </div><div>
+  ${RUBRIC.map(([c,name,desc])=>`<div class="rub"><h4>${name} <span>${desc.length-1}점</span></h4>${desc.map((t,v)=>`<button class="opt ${dr[c]===v?'sel':''}" data-rub="${c}" data-v="${v}"><span class="n">${v}</span><span>${t}</span></button>`).join('')}</div>`).join('')}
+  ${T.data.ai?`<div class="tbar"><button class="notebtn" id="tAi" ${T.busy?'disabled':''}>AI 가채점 보기</button></div>`:''}
+  ${T.ai&&T.ai.sid===r.sid?`<div class="adapt"><b>AI 제안</b><span>구조 ${T.ai.s.struct} · 신호어 ${T.ai.s.signal} · 내용 ${T.ai.s.content}. ${esc(T.ai.reason)} <button class="linkbtn" id="tAiUse">제안대로 고르기</button></span></div>`:''}
+  <div class="actions"><span class="counter">${ready?`합계 ${sum} / 5점`:'기준마다 점수를 하나씩 고르세요'}</span><button class="btn" id="tSave" ${ready&&!T.busy?'':'disabled'}>저장</button></div>
+ </div></div>
+ <div class="rsec"><h3>답안 목록</h3></div>
+ <div class="tbl"><table><thead><tr><th>${T.blind?'번호':'코드'}</th><th>구조</th><th>신호어</th><th>내용</th><th>서답형</th><th></th></tr></thead><tbody>
+ ${rows.map((x,i)=>`<tr class="${x.sid===r.sid?'cur':''}"><td><button class="linkbtn" data-pick="${esc(x.sid)}">${T.blind?'답안 '+(i+1):esc(x.code)}</button></td>${x.w?`<td>${x.w.struct}</td><td>${x.w.signal}</td><td>${x.w.content}</td><td><b>${x.w.score}</b></td>`:'<td colspan="4"><span class="pill w">미채점</span></td>'}<td>${x.test?'<span class="pill m">시연</span>':''}</td></tr>`).join('')}
+ </tbody></table></div>`;
+}
+
+function kpi(label,val,sub){return `<div class="kpi"><small>${label}</small><strong>${val}</strong>${sub?`<span>${sub}</span>`:''}</div>`}
+const f1=x=>x==null?'—':(Math.round(x*10)/10).toFixed(1);
+const f2=x=>x==null?'—':(Math.round(x*100)/100).toFixed(2);
+const pct=x=>x==null?'—':Math.round(x*100)+'%';
+
+function histSVG(tot,cuts,levels){
+ const W=1000,H=280,pl=44,pr=8,pt=34,pb=34,max=20;
+ const cnt=Array.from({length:max+1},(_,i)=>tot.filter(t=>t===i).length);const ym=Math.max(1,...cnt);
+ const bw=(W-pl-pr)/(max+1),y=v=>pt+(H-pt-pb)*(1-v/ym);
+ const bars=cnt.map((c,i)=>{const x=pl+i*bw;const h=H-pb-y(c);
+  return `<g class="bin"><rect class="hit" x="${x}" y="${pt}" width="${bw}" height="${H-pt-pb}"><title>${i}점: ${c}명</title></rect>${c?`<path class="bar" d="M${x+1},${H-pb}V${y(c)+3}q0,-3 3,-3h${bw-8}q3,0 3,3V${H-pb}Z"><title>${i}점: ${c}명</title></path>`:''}</g>`}).join('');
+ const xl=Array.from({length:max/2+1},(_,i)=>i*2).map(v=>`<text x="${pl+v*bw+bw/2}" y="${H-pb+20}" text-anchor="middle">${v}</text>`).join('');
+ const cl=cuts.map((c,i)=>{const x=pl+c*bw;return `<line class="cut" x1="${x}" x2="${x}" y1="${pt-14}" y2="${H-pb}"/><text class="cutl" x="${x+4}" y="${pt-16}">${levels[i]} ${c}점↑</text>`}).join('');
+ return `<svg class="hist" viewBox="0 0 ${W} ${H}" role="img" aria-label="총점 분포. 아래 학생 목록 표에 같은 자료가 있어요.">
+ <line class="axis" x1="${pl}" x2="${W-pr}" y1="${H-pb}" y2="${H-pb}"/><text x="${pl-6}" y="${y(ym)+4}" text-anchor="end">${ym}명</text><text x="${pl-6}" y="${H-pb}" text-anchor="end">0</text>
+ ${bars}${cl}${xl}<text x="${W-pr}" y="${H-2}" text-anchor="end">총점</text></svg>`;
+}
+
+function tSummaryView(){
+ const d=T.data,rows=rowsIn(),st=computeStats(rows,d.key);
+ const L=d.levels,lc=L.map(l=>st.sc.filter(r=>levelOf(itemScores(r,d.key).reduce((s,v)=>s+v,0),d.cuts,L)===l).length);
+ const mc=r=>itemScores(r,d.key).slice(0,5).reduce((s,v)=>s+v,0);
+ return `<div class="rsec"><h3>결과 요약</h3><span>총점·성취수준은 서답형까지 채점한 ${st.n}명 기준</span></div>
+ <div class="kpis">${kpi('제출',rows.length+'명',`채점 완료 ${st.n}명`)}${kpi('평균',f1(st.n?st.mean:null),'20점 만점')}${kpi('표준편차',f1(st.n?st.sd:null))}${kpi('최고 · 최저',st.n?`${st.max} · ${st.min}`:'—')}</div>
+ ${st.n?`<h4 class="h4">총점 분포</h4>${histSVG(st.tot,d.cuts,L)}
+ <h4 class="h4">성취수준</h4><div class="lvls">${L.map((l,i)=>`<div class="lvlrow"><span class="lname">${l}</span><span class="lbar"><i style="width:${st.n?lc[i]/st.n*100:0}%"></i></span><span class="lnum">${lc[i]}명 · ${pct(st.n?lc[i]/st.n:0)}</span></div>`).join('')}</div>`:'<p class="lead">채점을 마친 답안이 생기면 분포가 보여요.</p>'}
+ <div class="rsec"><h3>학생 목록</h3><button class="notebtn" id="tCsv">CSV 내려받기</button></div>
+ <div class="tbl"><table><thead><tr><th>코드</th><th>선택형</th><th>서답형</th><th>총점</th><th>성취수준</th><th>걸린 시간</th><th>제출</th></tr></thead><tbody>
+ ${rows.map(r=>{const m=mc(r),t=r.w?m+r.w.score:null;return `<tr><td>${esc(r.code)}${r.test?' <span class="pill m">시연</span>':''}</td><td>${m}</td><td>${r.w?r.w.score:'<span class="pill w">미채점</span>'}</td><td>${t==null?'—':'<b>'+t+'</b>'}</td><td>${t==null?'—':levelOf(t,d.cuts,L)}</td><td>${r.time_ms?mmss(r.time_ms):'—'}</td><td>${r.auto==='true'?'자동':r.auto==='late'?'시간 넘김':'직접'}</td></tr>`}).join('')}
+ </tbody></table></div>`;
+}
+
+function tItemsView(){
+ const d=T.data,st=computeStats(rowsIn(),d.key);
+ const flag=t=>`<span class="flag">${t}</span>`;
+ return `<div class="rsec"><h3>문항 분석</h3><span>고전검사이론 · 서답형까지 채점한 ${st.n}명 기준 · 상·하위 집단 각 ${st.g}명(27%)</span></div>
+ ${st.n<10?`<div class="fb warn"><b>응시자가 ${st.n}명이라 통계가 불안정해요.</b>시연할 때는 ‘예시 학급 30명 만들기’를 눌러 보세요.</div>`:''}
+ <div class="kpis">${kpi('신뢰도 (Cronbach α)',f2(st.alpha),'문항이 6개뿐이라 낮게 나오기 쉬워요')}${kpi('평균 정답률',pct(st.n?mean(st.items.map(i=>i.p)):null))}</div>
+ <p class="counter">기준: 정답률 0.3 미만은 어려움, 0.8 초과는 쉬움 · 변별도(교정 문항-총점 상관)와 D는 0.2 미만이면 검토 · 상위 집단이 더 많이 고른 오답은 경고</p>
+ ${st.items.map((it,j)=>{const k=it.k;const warn=[];
+  if(it.rit!=null&&it.rit<0)warn.push("변별도가 음수예요. 정답이 맞는지 key 탭을 확인하세요.");else if(it.rit!=null&&it.rit<0.2)warn.push("변별도가 낮아요.");
+  if(it.D!=null&&it.D<0.2&&!(it.rit!=null&&it.rit<0.2))warn.push("상·하위 집단 차이가 작아요.");
+  if(it.band)warn.push(`${it.band} (예상 난이도 ${k.expected_difficulty})`);
+  return `<div class="icard"><div class="ihead"><div class="qnum">${k.item}</div><div><b>${esc(k.content)} · ${esc(k.behavior)}</b><div class="counter">${j<5?'선택형':'서답형'} · ${k.points}점 · 예상 난이도 ${k.expected_difficulty}${j<5?` · 정답 ${NUM[k.answer-1]}`:''}</div></div></div>
+  <div class="istats">${kpi('정답률 p',f2(it.p))}${kpi('변별도 r',f2(it.rit))}${kpi('변별 지수 D',f2(it.D))}</div>
+  ${warn.length?`<div class="flags">${warn.map(flag).join('')}</div>`:''}
+  ${it.opts?`<div class="tbl"><table class="opttbl"><thead><tr><th>선지</th><th>전체</th><th>상위 27%</th><th>하위 27%</th><th></th></tr></thead><tbody>
+   ${it.opts.map(o=>{const note=o.right?'<span class="pill g">정답</span>':o.o==null?'':(o.up>o.lo&&o.up>0?flag('상위 집단이 더 많이 고름'):o.all===0?'<span class="pill m">아무도 안 고름</span>':'');
+    return `<tr class="${o.right?'right':''}"><td>${o.o==null?'무응답':NUM[o.o-1]}</td>${[o.all,o.up,o.lo].map(v=>`<td><span class="mbar"><i style="width:${v*100}%"></i></span>${pct(v)}</td>`).join('')}<td>${note}</td></tr>`}).join('')}
+   </tbody></table></div>`
+  :`<div class="tbl"><table><thead><tr><th>채점 기준</th><th>평균</th><th>배점</th></tr></thead><tbody>${it.crit.map(c=>`<tr><td>${c.name}</td><td>${f2(st.n?c.m:null)}</td><td>${c.max}</td></tr>`).join('')}</tbody></table></div>`}
+ </div>`}).join('')}`;
+}
+
+/* ═════════ 설계 보기 + Angoff ═════════ */
+function angInit(saved){
+ const L=T.data.levels.slice(0,3);const raters=[...new Set(saved.map(a=>a.rater))];
+ const rs=raters.length?raters:["판정자 1","판정자 2","판정자 3"];
+ return {raters:rs,v:Object.fromEntries(L.map(l=>[l,rs.map(r=>{const f=saved.find(a=>a.rater===r&&a.cut===l);return f?f.v.slice():[null,null,null,null,null,null]})]))};
+}
+function angCut(l){const pts=T.data.key.map(k=>k.points);
+ const sums=T.ang.v[l].map(row=>row.every(x=>x!=null&&x!=='')?row.reduce((s,x,j)=>s+(j<5?Number(x)*pts[j]:Number(x)),0):null).filter(x=>x!=null);
+ return sums.length?{sum:sums,cut:mean(sums)}:null}
+function angRowSum(row){return row.every(x=>x!=null&&x!=='')?row.reduce((s,x,j)=>s+(j<5?Number(x)*T.data.key[j].points:Number(x)),0):null}
+function angPropose(){const ac=T.data.levels.slice(0,3).map(angCut);const proposed=ac.every(Boolean)?ac.map(a=>Math.round(a.cut)):null;
+ return {ac:ac,proposed:proposed,ok:!!proposed&&proposed[0]>proposed[1]&&proposed[1]>proposed[2]}}
+function angApplyHTML(){const {proposed,ok}=angPropose();
+ return `<div class="actions"><span><button class="notebtn" id="tAngAdd">판정자 추가</button> <button class="notebtn" id="tAngSave">판정 기록 저장</button></span>
+ <button class="btn" id="tCutApply" ${ok&&!T.busy?'':'disabled'}>${proposed?`분할점수 ${proposed.join(' · ')}로 적용`:'세 경계를 모두 채우면 적용할 수 있어요'}</button></div>
+ ${proposed&&!ok?'<div class="fb warn"><b>우수 > 보통 > 기초 순서가 되도록 값을 다시 확인하세요.</b></div>':''}`}
+// 칸을 고칠 때마다 화면 전체를 다시 그리면 입력 중인 칸의 포커스가 사라지므로, 계산값만 바꾼다.
+function updateAng(){const {ac}=angPropose();const L=T.data.levels.slice(0,3);
+ L.forEach((l,li)=>{const h=$(`#ac-${li}`);if(h)h.innerHTML=ac[li]?`→ <b>${f1(ac[li].cut)}점</b>`:'';
+  T.ang.v[l].forEach((row,ri)=>{const c=$(`#as-${li}-${ri}`);if(c)c.textContent=f1(angRowSum(row))})});
+ T.ang.raters.forEach((r,ri)=>document.querySelectorAll(`.rname-${ri}`).forEach(el=>el.textContent=r));
+ const a=$("#angApply");if(a){a.innerHTML=angApplyHTML();bindAng()}}
+function tDesignView(){
+ const d=T.data,L=d.levels;const {ac}=angPropose();
+ return `<div class="rsec"><h3>이원목적분류표</h3><span>key 탭 기준</span></div>
+ <div class="tbl"><table><thead><tr><th>문항</th><th>내용 요소</th><th>행동 영역</th><th>유형</th><th>예상 난이도</th><th>배점</th><th>정답</th></tr></thead><tbody>
+ ${d.key.map((k,j)=>`<tr><td>${k.item}</td><td>${esc(k.content)}</td><td>${esc(k.behavior)}</td><td>${j<5?'선택형':'서답형'}</td><td>${k.expected_difficulty}</td><td>${k.points}</td><td>${j<5?NUM[k.answer-1]:'채점 기준'}</td></tr>`).join('')}
+ <tr><td></td><td colspan="4"><b>합계</b></td><td><b>${d.key.reduce((s,k)=>s+k.points,0)}</b></td><td></td></tr></tbody></table></div>
+ <div class="rsec"><h3>성취수준</h3><span>지금 분할점수 ${d.cuts.join(' · ')}</span></div>
+ <div class="tbl"><table><thead><tr><th>성취수준</th><th>점수</th><th>성취수준 기술</th></tr></thead><tbody>
+ ${L.map((l,i)=>`<tr><td><b>${l}</b></td><td>${i===0?`${d.cuts[0]}~20`:i<3?`${d.cuts[i]}~${d.cuts[i-1]-1}`:`0~${d.cuts[2]-1}`}</td><td class="wrap">${esc(d.levelDesc[l])}</td></tr>`).join('')}</tbody></table></div>
+ <div class="rsec"><h3>분할점수 정하기 (수정 Angoff)</h3></div>
+ <p class="counter">판정자마다 각 수준의 경계에 있는 ‘최소 능력 학생’을 떠올리고, 그 학생이 선택형 문항을 맞힐 확률(0~1)과 서답형에서 받을 점수(0~5)를 적어요. 판정자별 기대 점수를 평균한 값이 분할점수예요.</p>
+ ${L.slice(0,3).map((l,li)=>`<h4 class="h4">${l} 경계 <span id="ac-${li}">${ac[li]?`→ <b>${f1(ac[li].cut)}점</b>`:''}</span></h4>
+ <div class="tbl"><table class="ang"><thead><tr><th>판정자</th>${[1,2,3,4,5].map(i=>`<th>${i}번 (확률)</th>`).join('')}<th>6번 (점수)</th><th>기대 점수</th></tr></thead><tbody>
+ ${T.ang.raters.map((r,ri)=>{const row=T.ang.v[l][ri];
+  return `<tr><td>${li===0?`<input class="angname" data-rater="${ri}" value="${esc(r)}" aria-label="판정자 이름">`:`<span class="rname-${ri}">${esc(r)}</span>`}</td>${row.map((x,j)=>`<td><input class="angin" type="number" inputmode="decimal" step="${j<5?'0.05':'0.5'}" min="0" max="${j<5?1:5}" data-l="${l}" data-r="${ri}" data-j="${j}" value="${x==null?'':x}" aria-label="${r} ${j+1}번"></td>`).join('')}<td id="as-${li}-${ri}">${f1(angRowSum(row))}</td></tr>`}).join('')}
+ </tbody></table></div>`).join('')}
+ <div id="angApply">${angApplyHTML()}</div>
+ <div class="rsec"><h3>진단·형성 앱과 무엇이 다른가</h3></div>
+ <div class="tbl"><table><thead><tr><th></th><th>진단·형성 앱</th><th>총괄평가 앱</th></tr></thead><tbody>
+ ${[["목적","무엇이 부족한지 찾아 돕기","단원 목표 도달 정도를 판정하기"],["설계표","Q행렬 (문항 × 인지 속성)","이원목적분류표 (내용 × 행동)"],["문항 경로","앞 결과에 따라 달라짐","모두 같은 문항, 같은 조건"],["응시 중 피드백","즉시 정오·힌트·다시 풀기","없음"],["정답 위치","화면(즉시 피드백 우선)","서버만"],["오답 선택지","오개념을 알려 주는 장치","상·하위 집단을 가르는 장치"],["쓰기·말하기","AI 친구와 다듬는 과정 기록","한 번 쓰고 채점 기준으로 채점"],["학생에게","속성별 강점과 다음 행동","점수와 성취수준"],["교사에게","학생별 속성 프로파일","점수 분포·문항 분석·신뢰도"]].map(r=>`<tr><th>${r[0]}</th><td class="wrap">${r[1]}</td><td class="wrap">${r[2]}</td></tr>`).join('')}
+ </tbody></table></div>`;
+}
+
+/* ═════════ 동작 ═════════ */
+function tBind(){
+ const on=(sel,fn)=>{const el=$(sel);if(el)el.onclick=fn};
+ document.querySelectorAll("[data-ttab]").forEach(b=>b.onclick=()=>{T.tab=b.dataset.ttab;T.msg="";renderTeacher();window.scrollTo(0,0)});
+ on("#tExit",()=>{T.token=null;T.data=null;T.ang=null;S.screen="code";S.err="";render()});
+ const inc=$("#tIncl");if(inc)inc.onchange=()=>{T.includeTest=inc.checked;T.cur=null;renderTeacher()};
+ const bl=$("#tBlind");if(bl)bl.onchange=()=>{T.blind=bl.checked;renderTeacher()};
+ on("#tReload",()=>tLoad());
+ on("#tSim",()=>tAct("tDemoClass",{},"예시 학급을 만드는 중…",r=>`예시 학급 ${r.n}명을 만들었어요. 모두 시연용 기록이에요.`));
+ on("#tSimDel",()=>tAct("tClearDemo",{},"예시 학급을 지우는 중…",r=>`예시 학급 ${r.n}명을 지웠어요.`));
+ on("#tRecalc",()=>tAct("tRecalc",{},"다시 채점하는 중…",r=>`key 탭과 분할점수로 ${r.n}건을 다시 계산했어요.`));
+ document.querySelectorAll("[data-rub]").forEach(b=>b.onclick=()=>{T.draft[b.dataset.rub]=+b.dataset.v;renderTeacher()});
+ document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{T.cur=b.dataset.pick;renderTeacher()});
+ const rows=T.data?rowsIn():[];const idx=rows.findIndex(r=>r.sid===T.cur);
+ on("#tPrev",()=>{T.cur=rows[idx-1].sid;renderTeacher()});on("#tNext",()=>{T.cur=rows[idx+1].sid;renderTeacher()});
+ on("#tTodo",()=>{const n=rows.slice(idx+1).concat(rows.slice(0,idx)).find(r=>!r.w);if(n){T.cur=n.sid;renderTeacher()}});
+ on("#tSave",saveScore);
+ on("#tAi",async()=>{T.busy="AI가 채점 기준을 보는 중…";renderTeacher();
+  try{const r=await tCall("tAiScore",{sid:T.cur});T.busy="";
+   if(r.ok)T.ai={sid:T.cur,s:r.s,reason:r.reason};else T.msg=r.error==="off"?"AI가 꺼져 있어요(AI_PROVIDER).":"오류: AI 가채점을 받지 못했어요 ("+r.error+")";
+   renderTeacher()}catch(e){T.busy="";renderTeacher()}});
+ on("#tAiUse",()=>{Object.assign(T.draft,T.ai.s);renderTeacher()});
+ on("#tCsv",csv);
+ document.querySelectorAll(".angin").forEach(i=>i.oninput=()=>{const v=i.value===''?null:Number(i.value);T.ang.v[i.dataset.l][+i.dataset.r][+i.dataset.j]=isFinite(v)?v:null;updateAng()});
+ document.querySelectorAll(".angname").forEach(i=>i.oninput=()=>{T.ang.raters[+i.dataset.rater]=i.value.trim()||`판정자 ${+i.dataset.rater+1}`;updateAng()});
+ bindAng();
+}
+function bindAng(){
+ const on=(sel,fn)=>{const el=$(sel);if(el)el.onclick=fn};
+ on("#tAngAdd",()=>{T.ang.raters.push(`판정자 ${T.ang.raters.length+1}`);Object.values(T.ang.v).forEach(a=>a.push([null,null,null,null,null,null]));renderTeacher()});
+ on("#tAngSave",()=>{const rows=[];Object.keys(T.ang.v).forEach(l=>T.ang.v[l].forEach((v,ri)=>rows.push({rater:T.ang.raters[ri],cut:l,v:v})));
+  tAct("tSaveAngoff",{rows:rows},"저장하는 중…",()=>"판정 기록을 angoff 탭에 저장했어요.")});
+ on("#tCutApply",()=>{const c=T.data.levels.slice(0,3).map(l=>Math.round(angCut(l).cut));
+  tAct("tSetCuts",{cuts:c},"분할점수를 적용하는 중…",r=>`분할점수를 ${c.join(' · ')}로 바꾸고 ${r.n}건의 성취수준을 다시 계산했어요.`)});
+}
+async function tAct(fn,arg,busy,done){T.busy=busy;T.msg="";renderTeacher();
+ try{const r=await tCall(fn,arg);T.busy="";await tLoad(done(r))}catch(e){T.busy="";renderTeacher()}}
+async function saveScore(){
+ const rows=rowsIn();const idx=rows.findIndex(r=>r.sid===T.cur);const dr=T.draft;
+ T.busy="저장하는 중…";renderTeacher();
+ try{await tCall("tScore",{sid:dr.sid,s:{struct:dr.struct,signal:dr.signal,content:dr.content}});T.busy="";
+  const next=rows.slice(idx+1).concat(rows.slice(0,idx)).find(r=>!r.w&&r.sid!==dr.sid);
+  if(next)T.cur=next.sid;T.draft=null;T.ai=null;await tLoad("저장했어요.")}catch(e){T.busy="";renderTeacher()}
+}
+function csv(){
+ const d=T.data,rows=rowsIn();
+ const head=["code","test","submitted_at","time_sec","r1","r2","r3","r4","r5","mc_score","w_struct","w_signal","w_content","w_score","total","level","w_text"];
+ const q=v=>{let s=String(v==null?'':v);if(/^[=+\-@]/.test(s))s="'"+s;return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+ const lines=rows.map(r=>{const m=itemScores(r,d.key).slice(0,5).reduce((s,v)=>s+v,0),t=r.w?m+r.w.score:'';
+  return [r.code,r.test,r.submitted_at,Math.round(r.time_ms/1000),...r.r.map(x=>x==null?'':x),m,r.w?r.w.struct:'',r.w?r.w.signal:'',r.w?r.w.content:'',r.w?r.w.score:'',t,t===''?'':levelOf(t,d.cuts,d.levels),r.w_text].map(q).join(',')});
+ const blob=new Blob(["﻿"+[head.join(','),...lines].join('\n')],{type:"text/csv;charset=utf-8"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="총괄평가_결과.csv";document.body.appendChild(a);a.click();a.remove();
+ T.msg="CSV를 내려받았어요. 내려받기가 막히면 ‘시트 열기’로 시트에서 바로 보세요.";renderTeacher();
+}
+</script>

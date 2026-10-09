@@ -1,0 +1,189 @@
+<script>
+/* ═════════ 공통 ═════════ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const server=(fn,arg)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](arg));
+const NUM="①②③④";
+const LIMIT_MIN=(window.CFG&&CFG.limitMin)||0;
+
+/* ═════════ 지문과 문항 (정답은 서버에만 있다) ═════════ */
+const PASSAGES={
+ ga:{label:"(가)",title:"자전거와 킥보드",html:`<p>자전거와 킥보드는 모두 바퀴가 달린 탈것입니다. 둘 다 사람의 힘으로 움직이기 때문에 기름이나 전기가 필요 없습니다.</p>
+<p>그러나 앞으로 나아가는 방법은 다릅니다. 자전거는 안장에 앉아 페달을 밟아서 바퀴를 돌립니다. 반면에 킥보드는 발판 위에 서서 한쪽 발로 땅을 밀어 나아갑니다.</p>
+<p>크기와 무게도 다릅니다. 자전거는 크고 무거워서 들고 다니기 어렵지만, 킥보드는 작고 가벼워서 접어 들고 다닐 수 있는 것이 많습니다.</p>`},
+ na:{label:"(나)",title:"종이비행기 접기",html:`<p>종이 한 장만 있으면 종이비행기를 접을 수 있습니다. 먼저 종이를 세로로 반 접었다가 다시 폅니다. 다음으로 위쪽 두 모서리를 가운데 접힌 선에 맞추어 삼각형 모양으로 접습니다. 그런 다음 비스듬해진 양쪽 끝을 한 번 더 가운데 선에 맞추어 접습니다. 이어서 가운데 선을 따라 반으로 접습니다. 마지막으로 양쪽 날개를 아래로 접어 펼치면 종이비행기가 완성됩니다.</p>`},
+ da:{label:"(다)",title:"갯벌이 하는 일",html:`<p>바닷물이 빠지면 드러나는 넓은 땅을 갯벌이라고 합니다. 갯벌은 우리에게 여러 가지 도움을 줍니다.</p>
+<p>첫째, 갯벌은 많은 생물의 보금자리입니다. 게, 조개, 갯지렁이 같은 생물이 갯벌에 기대어 살아갑니다.</p>
+<p>둘째, 갯벌은 바닷물을 깨끗하게 합니다. 갯벌의 흙과 생물이 바다로 흘러드는 더러운 물질을 걸러 냅니다.</p>
+<p>셋째, 갯벌은 육지를 지켜 줍니다. 태풍이 와서 큰 파도가 밀려와도 넓은 갯벌을 지나는 동안 파도의 힘이 약해집니다.</p>`},
+ memo:{label:"메모",title:"종이책과 전자책",html:`<div class="tbl memo"><table><thead><tr><th></th><th>종이책</th><th>전자책</th></tr></thead><tbody>
+<tr><th>같은 점</th><td colspan="2">글과 그림을 읽을 수 있다</td></tr>
+<tr><th>담는 곳</th><td>종이에 인쇄되어 있다</td><td>기계 화면에 나타난다</td></tr>
+<tr><th>들고 다니기</th><td>여러 권을 들고 다니기 무겁다</td><td>기계 하나에 여러 권을 담을 수 있다</td></tr>
+<tr><th>전기</th><td>전기가 없어도 읽을 수 있다</td><td>배터리를 충전해야 한다</td></tr></tbody></table></div>`}};
+const GL={table:'<span class="gl tbl"><i></i><i></i><i></i><i></i></span>',seq1:'<span class="gl seq"><i></i><b>→</b><i></i><b>→</b><i></i></span>',
+ list:'<span class="gl col lst"><i></i><i></i><i></i></span>',cause:'<span class="gl seq"><i></i><b>→</b><i></i></span>'};
+const ITEMS=[
+ {n:1,p:"ga",q:"(가)에서 두 탈것의 다른 점을 말하기 시작할 때 쓴 말은 무엇인가요?",opts:["모두","둘 다","그러나","때문에"]},
+ {n:2,p:"na",q:"(나)는 어떤 방법으로 설명한 글인가요?",opts:["두 대상의 같은 점과 다른 점을 견주어 설명했다.","일이 이루어지는 차례에 따라 설명했다.","한 대상의 특징을 하나씩 늘어놓아 설명했다.","어떤 일이 일어난 까닭과 결과를 설명했다."]},
+ {n:3,p:"da",q:"(다)에 대한 설명으로 알맞은 것은 무엇인가요?",opts:["갯벌이 생겨나는 과정을 차례대로 설명했다.","갯벌과 숲을 견주어 같은 점과 다른 점을 설명했다.","갯벌이 사라진 까닭과 그 결과를 설명했다.","‘첫째, 둘째, 셋째’ 문단의 순서를 바꾸어도 글 내용이 틀어지지 않는다."]},
+ {n:4,p:"ga",q:"(가)의 내용을 정리하기에 가장 알맞은 틀은 무엇인가요?",opts:["같은 점과 다른 점을 나누어 적는 표","일의 차례를 화살표로 잇는 칸 한 줄","한 대상의 특징을 적는 항목 목록","원인 → 결과 틀"],gl:["table","seq1","list","cause"]},
+ {n:5,p:"ga",q:"(가)의 구조를 생각하며 글 전체를 한 문장으로 요약한 것으로 가장 알맞은 것은 무엇인가요?",opts:["자전거는 안장에 앉아 페달을 밟아 나아가며, 크고 무거워서 들고 다니기 어렵다.","자전거와 킥보드는 모두 사람의 힘으로 움직이는 탈것이지만, 나아가는 방법과 크기·무게가 다르다.","자전거와 킥보드는 기름이나 전기가 필요 없어서 환경을 지키는 탈것이다.","먼저 안장에 앉고, 다음으로 페달을 밟고, 마지막으로 바퀴를 돌려 나아간다."]},
+ {n:6,p:"memo",write:true,q:"메모를 보고, 종이책과 전자책을 견주어 설명하는 글을 3~5문장으로 쓰세요.",guide:"같은 점과 다른 점을 모두 쓰고, 같은 점이나 다른 점을 알려 주는 말을 넣어 쓰세요. (5점)"}];
+const POINTS=[3,3,3,3,3,5];
+
+/* ═════════ 상태 ═════════ */
+const S={screen:"code",code:"",test:false,sid:null,startedAt:null,offset:0,answers:{},wText:"",cur:1,
+ resume:null,result:null,err:"",busy:false,saved:null,submitting:false};
+
+function answered(n){return n===6?S.wText.trim().length>0:!!S.answers[n]}
+function remainMs(){if(!LIMIT_MIN||!S.startedAt)return null;return new Date(S.startedAt).getTime()+LIMIT_MIN*60000-(Date.now()+S.offset)}
+function mmss(ms){ms=Math.max(0,ms);const m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);return `${m}:${String(s).padStart(2,'0')}`}
+
+/* ═════════ 그리기 ═════════ */
+function render(){
+ if(S.screen==="teacher"&&window.renderTeacher)return renderTeacher();
+ $("#top").innerHTML=topHTML();
+ const v=({code:rCode,intro:rIntro,exam:rExam,confirm:rConfirm,result:rResult})[S.screen]();
+ $("#main").innerHTML=v.full!=null?`<div class="single"><div class="col">${v.full}</div></div>`
+  :`<div class="split"><section class="pane left" id="left">${v.left}</section><section class="pane" id="right">${v.right}</section></div>`;
+ bind();
+}
+function topHTML(){
+ const exam=S.screen==="exam"||S.screen==="confirm";
+ let sub="";
+ if(exam){const r=remainMs();
+  sub=`<div class="sub"><div class="pills">${ITEMS.map(it=>`<button class="pill-n ${answered(it.n)?'done':''} ${S.screen==='exam'&&S.cur===it.n?'on':''}" data-go="${it.n}" aria-label="${it.n}번${answered(it.n)?' (답함)':''}">${it.n}</button>`).join('')}</div>
+  <span id="nAns">${ITEMS.filter(it=>answered(it.n)).length}/6 답함</span>
+  ${r==null?'':`<span class="timer ${r<5*60000?'low':''}" id="timer">남은 시간 ${mmss(r)}</span>`}
+  <span id="saved">${S.saved?`자동 저장 ${S.saved}`:''}</span></div>`}
+ return `<div class="top-in"><span class="brand">설명하는 글 구조 · 총괄평가</span>${S.test?'<span class="stage on">미리 보기</span>':''}</div>${sub}`;
+}
+
+function rCode(){
+ return {full:`<div class="eyebrow">5학년 1학기 4단원 · 단원 평가</div><h2>참여 코드를 넣어 주세요</h2>
+ <p class="lead">선생님께 받은 코드를 넣어요. 미리 보기는 <b>DEMO</b>를 넣으면 돼요.</p>
+ <form class="codeform" id="codeform"><input class="codein" id="codein" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" value="${esc(S.code)}" aria-label="참여 코드"><button class="btn" ${S.busy?'disabled':''}>${S.busy?'확인 중…':'확인'}</button></form>
+ ${S.err?`<div class="fb warn"><b>${esc(S.err)}</b></div>`:''}`};
+}
+function rIntro(){
+ const r=S.resume;
+ return {full:`<div class="eyebrow">단원 평가 안내</div><h2>설명하는 글의 구조</h2>
+ <p class="lead">글을 읽고 문제를 풀어요. 모두 6문항, 20점 만점이에요.</p>
+ <div class="kv-box"><dl class="kv"><dt>문항</dt><dd>고르는 문제 5개(각 3점), 쓰는 문제 1개(5점)</dd>
+ <dt>시간</dt><dd>${LIMIT_MIN?`${LIMIT_MIN}분. 시간이 다 되면 그때까지 쓴 답으로 자동 제출돼요.`:'제한 없음'}</dd>
+ <dt>풀이 중</dt><dd>정답이나 힌트는 알려 주지 않아요. 제출하기 전까지는 문항 번호를 눌러 앞뒤로 오가며 답을 고칠 수 있어요.</dd>
+ <dt>결과</dt><dd>제출하면 고르는 문제 점수를 바로 볼 수 있어요. 쓰는 문제는 선생님이 채점한 뒤 총점과 성취수준이 정해져요.</dd></dl></div>
+ ${r?`<div class="fb info"><b>풀던 기록이 있어요.</b>저장된 답에서 이어서 풀어요.${LIMIT_MIN?' 남은 시간도 이어서 흘러가요.':''}</div>`:''}
+ ${S.err?`<div class="fb warn"><b>${esc(S.err)}</b></div>`:''}
+ <div class="actions"><button class="btn ghost" id="back">코드 다시 넣기</button><button class="btn" id="start" ${S.busy?'disabled':''}>${S.busy?'준비 중…':r?'이어서 풀기':'시작하기'}</button></div>`};
+}
+function passageHTML(key){const p=PASSAGES[key];
+ return `<div class="passage-head"><b>${p.label}</b>${key==='ga'?'1·4·5번':key==='na'?'2번':key==='da'?'3번':'6번'}</div><div class="passage"><div class="ttl">${p.title}</div>${p.html}</div>`}
+function rExam(){
+ const it=ITEMS[S.cur-1];
+ let body;
+ if(it.write)body=`<textarea class="wbox" id="wtext" rows="8" maxlength="2000" placeholder="여기에 써요">${esc(S.wText)}</textarea>
+  <p class="counter" id="wcount">${S.wText.trim().length}자</p>`;
+ else body=`<div class="opts">${it.opts.map((t,j)=>`<button class="opt ${S.answers[it.n]===j+1?'sel':''}" data-opt="${j+1}" aria-pressed="${S.answers[it.n]===j+1}"><span class="n">${NUM[j]}</span>${it.gl?`<span class="glbox">${GL[it.gl[j]]}</span>`:''}<span>${esc(t)}</span></button>`).join('')}</div>`;
+ const last=S.cur===6;
+ return {left:passageHTML(it.p),right:`<div class="stem"><div class="qnum">${it.n}</div><div class="qtext">${esc(it.q)}</div></div>
+ <p class="qguide">${it.guide?esc(it.guide):`${POINTS[it.n-1]}점`}</p>${body}
+ <div class="actions"><button class="btn ghost" id="prev" ${S.cur===1?'disabled':''}>이전</button>
+ <button class="btn" id="${last?'toConfirm':'nextQ'}">${last?'제출하기':'다음'}</button></div>`};
+}
+function rConfirm(){
+ const miss=ITEMS.filter(it=>!answered(it.n)).map(it=>it.n);
+ return {full:`<div class="eyebrow">제출 확인</div><h2>답안을 제출할까요?</h2>
+ ${miss.length?`<div class="fb warn"><b>아직 답하지 않은 문항이 있어요: ${miss.map(n=>n+'번').join(', ')}</b>답하지 않은 문항은 0점이에요.</div>`:`<div class="fb info"><b>모든 문항에 답했어요.</b>제출하면 답을 더 고칠 수 없어요.</div>`}
+ ${S.err?`<div class="fb warn"><b>${esc(S.err)}</b></div>`:''}
+ <div class="actions"><button class="btn ghost" id="backExam">돌아가서 확인하기</button><button class="btn" id="submit" ${S.submitting?'disabled':''}>${S.submitting?'제출하는 중…':'제출하기'}</button></div>`};
+}
+function rResult(){
+ const r=S.result;
+ if(!r)return {full:`<div class="eyebrow">결과</div><h2>이미 제출한 코드예요</h2><p class="lead">이 코드의 기록을 찾지 못했어요. 선생님께 여쭤보세요.</p><div class="actions"><button class="btn ghost" id="back">처음으로</button></div>`};
+ return {full:`<div class="eyebrow">결과</div><h2>${S.autoDone?'시간이 다 되어 자동으로 제출했어요':'답안을 제출했어요'}</h2>
+ <div class="mirror"><div><small>고르는 문제</small><strong>${r.mcScore} / ${r.mcMax}점</strong></div>
+ <div><small>쓰는 문제</small><strong>${r.scored?`${r.wScore} / ${r.max-r.mcMax}점`:'채점 중'}</strong></div></div>
+ ${r.scored?`<div class="score-card"><small>총점</small><strong>${r.total}<span> / ${r.max}점</span></strong><div class="lvl">성취수준 <b>${esc(r.level)}</b></div><p>${esc(r.levelDesc)}</p></div>`
+ :`<div class="fb info"><b>총점과 성취수준은 선생님이 쓰는 문제를 채점한 뒤에 정해져요.</b>나중에 같은 참여 코드를 넣으면 결과를 다시 볼 수 있어요.</div>`}
+ <p class="counter">이 평가는 단원을 마치며 도달한 정도를 확인하는 평가라, 어떤 문항을 틀렸는지는 따로 알려 주지 않아요.</p>
+ <div class="actions"><button class="btn ghost" id="back">처음으로</button>${r.scored?'':`<button class="btn" id="refresh" ${S.busy?'disabled':''}>${S.busy?'확인 중…':'결과 새로고침'}</button>`}</div>`};
+}
+
+/* ═════════ 동작 ═════════ */
+function bind(){
+ const on=(sel,fn)=>{const el=$(sel);if(el)el.onclick=fn};
+ const f=$("#codeform");if(f)f.onsubmit=e=>{e.preventDefault();enterCode($("#codein").value)};
+ on("#back",()=>{Object.assign(S,{screen:"code",err:"",result:null,resume:null,sid:null,test:false,autoDone:false});render()});
+ on("#start",startExam);
+ document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(+b.dataset.go));
+ document.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{const v=+b.dataset.opt;S.answers[S.cur]=S.answers[S.cur]===v?undefined:v;if(!S.answers[S.cur])delete S.answers[S.cur];queueSave(600);render()});
+ on("#prev",()=>go(S.cur-1));on("#nextQ",()=>go(S.cur+1));
+ on("#toConfirm",()=>{saveNow();S.err="";S.screen="confirm";render()});
+ on("#backExam",()=>{const miss=ITEMS.find(it=>!answered(it.n));go(miss?miss.n:6)});
+ on("#submit",()=>submit(false));
+ on("#refresh",refresh);
+ const w=$("#wtext");if(w)w.oninput=()=>{S.wText=w.value;$("#wcount").textContent=S.wText.trim().length+"자";
+  document.querySelectorAll('[data-go="6"]').forEach(b=>b.classList.toggle('done',answered(6)));
+  const na=$("#nAns");if(na)na.textContent=ITEMS.filter(it=>answered(it.n)).length+"/6 답함";queueSave(3000)};
+ if(S.screen==="code"){const i=$("#codein");if(i)i.focus()}
+}
+function go(n){if(n<1||n>6)return;saveNow();S.cur=n;S.screen="exam";render();const r=$("#right");if(r)r.scrollTop=0;window.scrollTo(0,0)}
+
+async function enterCode(raw){
+ S.code=String(raw||"").trim();S.err="";S.busy=true;render();
+ try{const r=await server("checkCode",S.code);S.busy=false;
+  if(!r.ok){S.err="참여 코드를 다시 확인해 주세요.";return render()}
+  if(r.teacher){S.code="";return openTeacher(r.token)}
+  S.code=r.code;S.test=!!r.test;
+  if(r.mode==="result"){S.result=r.result;S.sid=r.sid;S.screen="result";return render()}
+  S.resume=r.resume;S.screen="intro";render();
+ }catch(e){S.busy=false;S.err="서버에 연결하지 못했어요. 잠시 뒤 다시 해 보세요.";render()}
+}
+async function startExam(){
+ S.busy=true;S.err="";render();
+ try{const r=await server("startExam",{code:S.code});S.busy=false;
+  if(!r.ok){S.err=r.error==="used"?"이미 제출한 코드예요.":"시작하지 못했어요. 코드를 다시 확인해 주세요.";return render()}
+  S.sid=r.sid;S.startedAt=r.startedAt;S.offset=new Date(r.serverNow).getTime()-Date.now();
+  S.answers={};Object.keys(r.answers||{}).forEach(k=>{S.answers[k]=r.answers[k]});S.wText=r.wText||"";
+  S.cur=1;S.screen="exam";render();
+ }catch(e){S.busy=false;S.err="서버에 연결하지 못했어요. 잠시 뒤 다시 해 보세요.";render()}
+}
+
+let saveTimer=null,saving=false,dirty=false;
+function queueSave(ms){dirty=true;clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,ms)}
+async function saveNow(){
+ clearTimeout(saveTimer);if(!dirty||!S.sid||saving)return;dirty=false;saving=true;
+ try{const r=await server("saveDraft",{code:S.code,sid:S.sid,answers:S.answers,wText:S.wText});
+  if(r&&r.ok){const d=new Date();S.saved=`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;const el=$("#saved");if(el)el.textContent=`자동 저장 ${S.saved}`}
+  else dirty=true;
+ }catch(e){dirty=true}
+ saving=false;
+}
+async function submit(auto){
+ if(S.submitting)return;S.submitting=true;S.err="";if(!auto)render();
+ clearTimeout(saveTimer);
+ try{const r=await server("submitExam",{code:S.code,sid:S.sid,answers:S.answers,wText:S.wText,auto:auto});
+  S.submitting=false;
+  if(!r.ok){S.err="제출하지 못했어요. 다시 눌러 주세요.";S.screen="confirm";return render()}
+  dirty=false;S.result=r.result;S.autoDone=auto;S.screen="result";render();
+ }catch(e){S.submitting=false;S.err="제출하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.";S.screen="confirm";render()}
+}
+async function refresh(){
+ S.busy=true;render();
+ try{const r=await server("getResult",{code:S.code,sid:S.sid});if(r.ok)S.result=r.result}catch(e){}
+ S.busy=false;render();
+}
+
+// 남은 시간은 화면 전체를 다시 그리지 않고 글자만 바꾼다(쓰는 중인 글이 흔들리지 않게).
+setInterval(()=>{
+ if(S.screen!=="exam"&&S.screen!=="confirm")return;
+ const r=remainMs();if(r==null)return;
+ const el=$("#timer");if(el){el.textContent=`남은 시간 ${mmss(r)}`;el.classList.toggle("low",r<5*60000)}
+ if(r<=0&&!S.submitting)submit(true);
+},1000);
+window.addEventListener("beforeunload",e=>{if(S.screen==="exam"||S.screen==="confirm"){e.preventDefault();e.returnValue=""}});
+
+render();
+</script>
