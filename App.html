@@ -621,7 +621,7 @@ function initDnD(){
  m.querySelectorAll('[data-drag]').forEach(el=>{
   el.addEventListener('pointerdown',e=>{if(e.button>0)return;const src=el.dataset.drag;const sx=e.clientX,sy=e.clientY;let ghost=null,over=null,ox=0,oy=0;
    const move=ev=>{
-    if(!ghost&&Math.hypot(ev.clientX-sx,ev.clientY-sy)>6){const r=el.getBoundingClientRect();ox=sx-r.left;oy=sy-r.top;ghost=el.cloneNode(true);ghost.classList.add('ghost');ghost.classList.remove('sel');ghost.style.width=r.width+'px';document.body.appendChild(ghost);el.classList.add('dragging')}
+    if(!ghost&&Math.hypot(ev.clientX-sx,ev.clientY-sy)>6){const r=el.getBoundingClientRect();ox=sx-r.left;oy=sy-r.top;ghost=el.cloneNode(true);ghost.classList.add('drag-ghost');ghost.classList.remove('sel');ghost.style.width=r.width+'px';document.body.appendChild(ghost);el.classList.add('dragging')}
     if(ghost){ev.preventDefault();ghost.style.left=(ev.clientX-ox)+'px';ghost.style.top=(ev.clientY-oy)+'px';
      const t=document.elementFromPoint(ev.clientX,ev.clientY);const z=t&&t.closest('[data-drop]');if(over&&over!==z)over.classList.remove('over');if(z){z.classList.add('over');over=z}else over=null}};
    const up=ev=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
