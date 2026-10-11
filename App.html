@@ -296,11 +296,11 @@ function saveAll(stage){const p=payload(stage);const sid=SES.sid;
 function rIntro(){return {full:`<div class="eyebrow">5학년 1학기 4단원 · 대상을 설명해요</div><h2>설명하는 글, 짜임을 찾아봐요</h2>
  <p class="lead">글을 읽고, 쓰고, 말해 보는 활동이에요. 다 마치면 내가 어떤 부분을 잘 보고, 어떤 부분이 아직 헷갈리는지 알려 줘요.</p>
  <div class="tbl"><table><thead><tr><th>영역</th><th>언제</th><th>하는 일</th></tr></thead><tbody>
- <tr><td>읽기 · 세트 A</td><td>신호어를 배운 뒤</td><td>1~4번, 빠르게 풀고 정답 확인</td></tr>
+ <tr><td>읽기 · 세트 A</td><td>이어 주는 말을 배운 뒤</td><td>1~4번, 빠르게 풀고 정답 확인</td></tr>
  <tr><td>읽기 · 세트 B</td><td>글의 구조를 배운 뒤</td><td>5~7번, 예측 → 풀기·근거·정리 → 돌아보기</td></tr>
  <tr><td>읽기 · 세트 C</td><td>단원 마무리</td><td>8~9번, 앞 결과에 따라 도움이 달라짐</td></tr>
  <tr><td>쓰기</td><td>단원 마무리</td><td>문장 카드를 끌어다 놓아 비교하는 글 완성</td></tr>
- <tr><td>말하기</td><td>단원 마무리</td><td>AI 친구 궁금이에게 말로 설명하기</td></tr></tbody></table></div>
+ <tr><td>말하기</td><td>단원 마무리</td><td>궁금이에게 말로 설명하기</td></tr></tbody></table></div>
  <div class="actions"><span></span><button class="btn" id="next">읽기 시작</button></div>
  ${SES.test?`<div class="preview"><button type="button" class="pv-toggle" id="pvToggle" aria-expanded="${PREVIEW_OPEN}" aria-controls="pvBody">미리 보기 (교사·설계자용)</button>${PREVIEW_OPEN?`<div class="preview-body" id="pvBody"><p class="counter">예시 학생의 응답으로 앞부분을 채우고 원하는 지점부터 시작해요.</p>
  <div class="opts">${DEMO.map((d,i)=>`<button class="opt" data-demo="${i}"><span class="n">${i+1}</span><span><b>${d.name}</b><br><span class="counter">세트 C부터 · ${d.what}</span></span></button>`).join('')}
@@ -359,9 +359,9 @@ function rEvid(sc){
   ${swapDone?`<div class="hintbox">${r.swap===it.swap.ans?it.swap.ok:it.swap.no}</div>`:''}</div>`:'';
  const ready=enough&&(!needSwap||swapDone);
  return {lkey:"p"+id,left:passageHTML(id,true),right:`${stemHTML(id,`왼쪽 글에서 ${it.sigHint}을 찾아 누르세요.`,`${it.need}개 이상${it.needKinds?' (두 종류 모두)':''} 찾으면 다음으로 갈 수 있어요.`)}
- ${r.misses?`<div class="fb warn"><b>표시된 말은 신호어가 아니에요.</b>글의 짜임을 알려 주는 말을 찾아요.</div>`:''}
+ ${r.misses?`<div class="fb warn"><b>표시된 말은 이어 주는 말이 아니에요.</b>글의 짜임을 알려 주는 말을 찾아요.</div>`:''}
  ${enough?`<div class="fb good"><b>찾은 말: ${[...r.hits].join(', ')}</b>${it.sigExplain}</div>`:''}${swap}
- <div class="actions"><span class="counter">찾은 신호어 ${n}/${it.sigTotal}${r.misses?` · 다른 말 ${r.misses}번`:''}</span><button class="btn" id="next" ${ready?'':'disabled'}>${nl}</button></div>`}}
+ <div class="actions"><span class="counter">찾은 이어 주는 말 ${n}/${it.sigTotal}${r.misses?` · 다른 말 ${r.misses}번`:''}</span><button class="btn" id="next" ${ready?'':'disabled'}>${nl}</button></div>`}}
 
 function rOrg(sc){
  const id=sc.id,it=ITEMS[id],st=R(id);const nl=nextLabel();
@@ -387,7 +387,7 @@ function rOrg(sc){
 
 function predMsg(pred,ok,n){
  if(pred===0&&ok===n)return"예측과 결과가 맞았어요. 내 판단을 믿어도 좋아요.";
- if(pred===0)return`자신 있었지만 ${n-ok}문항은 한 번 더 생각해야 했어요. 고르기 전에 신호어부터 찾아보면 좋겠어요.`;
+ if(pred===0)return`자신 있었지만 ${n-ok}문항은 한 번 더 생각해야 했어요. 고르기 전에 이어 주는 말부터 찾아보면 좋겠어요.`;
  if(ok===n)return"헷갈린다고 했지만 모두 첫 시도에 맞혔어요. 생각보다 잘 알고 있었네요.";
  return`헷갈린다고 예측했고, 실제로 ${n-ok}문항에서 다시 생각했어요. 내 상태를 잘 알고 있었어요.`}
 const CONF=["자신 있어요","조금 헷갈려요","잘 모르겠어요"];
@@ -441,7 +441,7 @@ function rWBlank(){const W=S.W;const used=Object.values(W.blanks).filter(Boolean
  const wrongFb=ck&&!ok?Object.keys(ck).filter(b=>!ck[b]&&W.blanks[b]).map(b=>W_CHIP_FB[W.blanks[b]]):[];
  return {lkey:"wb",left:`<div class="passage-head">이어 주는 말 · 끌어서 빈칸에 놓으세요</div><div class="chips" data-drop="chiptray:">${W_CHIPS.map(w=>`<span class="wchip ${W.sel===w?'sel':''}" data-drag="chip:${w}" tabindex="0" role="button">${w}</span>`).join('')}</div>
  <p class="counter">같은 말을 여러 번 써도 돼요. 빈칸의 말을 누르거나 이곳으로 끌어 오면 지워져요.</p>
- <div class="fb info"><b>떠올려 봐요</b>같은 점을 말할 때와 다른 점을 말할 때 쓰는 말이 달라요. 읽기에서 찾았던 신호어를 떠올려 보세요.</div>`,
+ <div class="fb info"><b>떠올려 봐요</b>같은 점을 말할 때와 다른 점을 말할 때 쓰는 말이 달라요. 읽기에서 찾았던 이어 주는 말을 떠올려 보세요.</div>`,
  right:`<div class="eyebrow">쓰기 ③ 이어 주는 말</div>${stemHTML("W3","빈칸에 알맞은 이어 주는 말을 넣으세요.","같은 점인지 다른 점인지 생각하고 고르세요.")}
  <div class="essay"><p>${s("same1")} ${s("same2")}</p><p>${s("aP")} ${s("aB")}</p><p>${s("bP")} ${s("bB")}</p></div>
  ${ok?`<div class="fb good"><b>알맞게 넣었어요.</b>‘둘 다’로 같은 점을, ‘반면에·그러나’로 다른 점을 이었어요.</div>`:''}
@@ -459,7 +459,7 @@ function rTalk(){const T=S.T;const n=T.turns.filter(t=>t.role==="me").length;con
  const msgs=[{role:"ai",text:T_GREET},...T.turns];const avail=AI_ON;
  return {lkey:"talk",left:`<div class="passage-head">내가 쓴 글 · 보면서 말해도 돼요</div><div class="passage">${essayHTML(false)}</div>`,
  right:`<div class="eyebrow">말하기</div>${stemHTML("S","궁금이에게 연필과 볼펜이 어떻게 같고 다른지 말로 설명해 주세요.",`마이크를 누르고 말하면 글자로 바뀌어요. 확인한 뒤 보내기를 누르세요. ${T_MAX}번 말하면 끝나요.`)}
- ${avail?'':`<div class="fb warn"><b>이 화면에서는 AI 친구가 대답할 수 없어요.</b>지금은 말한 내용만 기록돼요.</div>`}
+ ${avail?'':`<div class="fb warn"><b>이 화면에서는 궁금이가 대답할 수 없어요.</b>지금은 말한 내용만 기록돼요.</div>`}
  <div class="chat" id="chat">${msgs.map(m=>`<div class="msg ${m.role==='me'?'me':'ai'} ${m.thinking?'thinking':''}"><span class="who">${m.role==='me'?'나':'궁금이'}</span>${esc(m.text)}</div>`).join('')}</div>
  ${T.err?`<div class="fb warn"><b>${T.err}</b></div>`:''}
  ${full?`<div class="fb info"><b>세 번 모두 말했어요.</b>${T.evalRes?'말하기 결과를 정리했어요. 돌아보기에서 확인해요.':T.evalBusy?'말한 내용을 정리하는 중이에요…':'아래 버튼을 누르면 말한 내용을 정리해요.'}</div>`:`
@@ -493,7 +493,7 @@ async function sendTalk(){const T=S.T;const text=T.draft.trim();if(!text||T.busy
  try{const res=await server("talkReply",{code:SES.code,sid:SES.sid,essay:essayText(),turns});
   if(res&&res.ok){bubble.text=res.text;bubble.thinking=false}
   else{drop();const code=res&&res.code;if(res&&res.detail)console.warn("talkReply",code,res.detail);
-   if(code==="off"){AI_ON=false;T.err="AI 친구를 쓸 수 없어서, 말한 내용만 기록해요."}
+   if(code==="off"){AI_ON=false;T.err="궁금이가 대답할 수 없어서, 말한 내용만 기록해요."}
    else if(code==="rate_limited")T.err="지금은 대답이 너무 많이 몰렸어요. 잠시 뒤에 다시 보내 주세요.";
    else T.err="궁금이가 대답하지 못했어요. 다음 말을 보내 볼까요?"}}
  catch(e){console.warn("talkReply",e);drop();T.err="궁금이가 대답하지 못했어요. 다음 말을 보내 볼까요?"}
@@ -535,7 +535,7 @@ function rFinal(){
  <div class="rsec"><h3>말하기</h3><span>궁금이에게 설명하기</span></div>
  ${nTalk?`<dl class="kv"><dt>말한 횟수</dt><dd>${nTalk}번</dd>${ev?`<dt>같은 점</dt><dd>${ev.same?'말했어요':'아직 말하지 않았어요'}</dd><dt>다른 점</dt><dd>${ev.diff?'말했어요':'아직 말하지 않았어요'}</dd><dt>쓴 견주는 말</dt><dd>${ev.signals.length?ev.signals.map(esc).join(', '):'아직 없어요'}</dd>${ev.praise?`<dt>잘한 점</dt><dd>${esc(ev.praise)}</dd>`:''}${ev.next?`<dt>다음에</dt><dd>${esc(ev.next)}</dd>`:''}`:''}</dl>`:'<p class="counter">말하기를 아직 하지 않았어요.</p>'}
  <div class="rsec"><h3>다음에 해 볼 것 하나</h3></div>
- <div class="next">${act||'지금처럼 신호어를 먼저 찾고, 같은 점과 다른 점을 나누어 말하는 습관을 이어 가요.'}</div>
+ <div class="next">${act||'지금처럼 이어 주는 말을 먼저 찾고, 같은 점과 다른 점을 나누어 말하는 습관을 이어 가요.'}</div>
  <p class="lead" style="margin-bottom:8px">이 결과가 내가 생각한 나와 비슷한가요?</p>
  <div class="conf">${["비슷해요","조금 달라요","많이 달라요"].map((t,i)=>`<button class="opt ${S.agree===i?'sel':''}" data-agree="${i}">${t}</button>`).join('')}</div>
  ${S.agree!==null?`<div class="fb good"><b>기록했어요.</b>${S.agree===0?'내 판단과 결과가 맞아 들어갔어요.':'다르게 느낀 점은 선생님과 이야기해 보면 좋아요. 다음 세트를 풀면 결과가 더 정확해져요.'}</div>`:''}
@@ -571,7 +571,7 @@ function renderNote(){
  const sc=cur();let h,t,p,d=[];const it=sc.id?ITEMS[sc.id]:null;
  if(sc.k==="intro"){h="전체";t="한 단원 안의 진단 → 형성 → 총괄";p="‘설명하는 글의 구조’ 한 단원을 평가 목적에 따라 나누었습니다. 세트 A로 하위 능력을 진단하고, 세트 B에서 피드백과 함께 형성평가를 하며, 단원 마무리(세트 C·쓰기·말하기)에서 단원 도달 정도를 총괄합니다. 목적마다 문항의 모양이 다릅니다.";d=[["진단","세트 A 단일 속성 문항 + 5~9번 첫 시도. Q행렬 비모수 분류로 속성 4개의 숙달 여부를 봄"],["형성","오답별 피드백·재시도, 근거 찾기, 정리 틀, 확신도 예측과 돌아보기, 중간 진단에 따른 세트 C 조정"],["총괄","9번 통합 문항, 쓰기·말하기, 최종 돌아보기. 단원 도달을 요약하되 성적은 내지 않음"],["화면","좌측 지문 고정, 우측 문항. 좁은 화면에서는 위아래로 쌓임"]]}
  else if(sc.k==="single"){h=`읽기 · 세트 A · ${sc.id}번`;const a=Q[sc.id].indexOf(1);t=`단일 속성: ${ATTR[a].code}`;
-  p={1:"신호어를 모두 뺀 글로 대상 수만 묻습니다. ‘바다’를 대상으로 세는 오답을 넣었습니다.",2:"대상 수는 문장에서 이미 드러나게 하고, 견주는 말만 판단하게 했습니다.",3:"구조 이름은 묻지 않고 차례 말만 고르게 했습니다. 정답 4개만 빠짐없이 골라야 맞음으로 칩니다.",4:"신호어와 대상 수 단서를 모두 뺀 번호 목록으로, 순서를 바꿔도 되는지만 판단하게 했습니다."}[sc.id];
+  p={1:"이어 주는 말을 모두 뺀 글로 대상 수만 묻습니다. ‘바다’를 대상으로 세는 오답을 넣었습니다.",2:"대상 수는 문장에서 이미 드러나게 하고, 견주는 말만 판단하게 했습니다.",3:"구조 이름은 묻지 않고 차례 말만 고르게 했습니다. 정답 4개만 빠짐없이 골라야 맞음으로 칩니다.",4:"이어 주는 말과 대상 수 단서를 모두 뺀 번호 목록으로, 순서를 바꿔도 되는지만 판단하게 했습니다."}[sc.id];
   d=[["Q행렬 행",Q[sc.id].join(' ')],["운영","예측·돌아보기 없이 정오만 바로 알림"]]}
  else if(sc.k==="trans"){h="읽기 · 세트 A → B";t="응답은 진단으로 쌓인다";p="세트 A 결과는 학생에게 정오만 보여 주고, 진단에는 세트 B·C와 함께 씁니다."}
  else if(sc.k==="pred"){h=`읽기 · 세트 ${sc.set} 시작`;t="확신도 예측";p="세트 앞에서 한 번 받고, 세트를 마친 뒤 첫 시도 결과와 맞대어 보여 줍니다.";
@@ -581,7 +581,7 @@ function renderNote(){
   p={5:"오답 ②③④는 각각 M5, M1, M2를 겨냥합니다.",6:"③ 열거 오답은 A4 오류, ① 비교·대조 오답은 A1 오류로 기록합니다.",7:"② 순서 오답은 서수어를 보고 순서로 읽는 M3입니다.",8:"6번과 Q행렬 행이 같지만 정답 구조가 반대입니다. 차례 말만 보고 순서로 고르는 학생을 걸러 냅니다.",9:"비교·대조와 순서를 함께 판단해야 합니다. 선택지를 정리 틀 그림으로 바꿨습니다."}[sc.id];
   d=[["Q행렬 행",Q[sc.id].join(' ')],["진단에 쓰는 값","첫 시도의 정오 + 고른 오답의 코드"]]}
  else if(sc.k==="evid"){h=`읽기 · 세트 ${it.set} · ${sc.id}번 근거`;t=evidOptional(sc.id)?"점차 줄이기: 근거 찾기 선택":"근거 표시";
-  p=sc.id===8&&S.rules&&S.rules.a4?"A4 미숙달 신호가 있어 ‘순서를 바꿔 보기’ 과업이 추가됐습니다.":sc.id===9?"견주는 말과 차례 말을 둘 다 찾아야 넘어갈 수 있습니다.":"구조를 판단한 근거를 왼쪽 지문에서 직접 찾게 합니다. 신호어가 아닌 말을 누르면 기록됩니다.";
+  p=sc.id===8&&S.rules&&S.rules.a4?"A4 미숙달 신호가 있어 ‘순서를 바꿔 보기’ 과업이 추가됐습니다.":sc.id===9?"견주는 말과 차례 말을 둘 다 찾아야 넘어갈 수 있습니다.":"구조를 판단한 근거를 왼쪽 지문에서 직접 찾게 합니다. 이어 주는 말이 아닌 말을 누르면 기록됩니다.";
   d=[["형성 기능","우연히 맞힌 정답을 학생 스스로 걸러 냄"],["진단 반영","근거 찾기는 진단 점수에 넣지 않고 적응 규칙에만 씀"]]}
  else if(sc.k==="org"){h=`읽기 · 세트 B · ${sc.id}번 정리`;t=it.organize==="cmp"?"정리 틀: 같은 점/다른 점 표":"정리 틀: 차례 칸";p="구조를 고르는 것에서 그 구조로 요약하는 것으로 넘어가는지 확인합니다.";d=[["성취기준","[6국02-02] 글의 구조를 고려해 내용 요약"]]}
  else if(sc.k==="reflectB"){h="읽기 · 세트 B 끝";t="세트 단위 돌아보기";p="예측과 첫 시도 결과를 나란히 보여 줍니다. 이 시점의 응답(1~7번)으로 중간 진단을 해 세트 C의 비계를 정합니다."}
@@ -589,7 +589,7 @@ function renderNote(){
  else if(sc.k==="wPlace"){h="쓰기 ②";t="문장 생성 대신 문장 배열";p="초등 학생에게 문장을 직접 쓰게 하면 쓰기 부담이 구조 판단을 가립니다. 문장은 주고, 글의 틀에 맞게 배열하는 판단만 보게 했습니다.";d=[["방해 문장","순서 글 문장 1개(‘먼저 연필깎이에…’)로 글의 통일성 판단을 봄"],["다른 점 칸","같은 기준끼리 한 줄에 놓게 해 비교의 짝을 의식하게 함"],["조작","끌어다 놓기와 누르고 놓기를 모두 지원(터치·마우스·키보드)"]]}
  else if(sc.k==="wBlank"){h="쓰기 ③";t="이어 주는 말 넣기";p="읽기에서 찾던 견주는 말(A2)을 이번에는 직접 골라 넣습니다. ‘먼저’, ‘그래서’는 다른 구조의 말로 방해 선택지 역할을 합니다.";d=[["정답 허용","다른 점 빈칸은 ‘반면에’와 ‘그러나’ 모두 정답"]]}
  else if(sc.k==="wDone"){h="쓰기 ④";t="완성한 글 보여 주기";p="학생이 만든 글을 한 편으로 이어 보여 줍니다. 이 글이 말하기의 발판이 됩니다."}
- else if(sc.k==="talk"){h="말하기";t="AI 친구에게 말로 설명하기";p="학생이 말하면 글자로 바뀌고, 확인한 뒤 보냅니다. AI 친구 ‘궁금이’는 정답을 말하지 않고 같은 점·다른 점을 나누어 말하도록 되묻습니다.";
+ else if(sc.k==="talk"){h="말하기";t="궁금이에게 말로 설명하기";p="학생이 말하면 글자로 바뀌고, 확인한 뒤 보냅니다. 궁금이는 정답을 말하지 않고 같은 점·다른 점을 나누어 말하도록 되묻습니다.";
   d=[["음성 입력","브라우저 음성 인식을 먼저 시도하고, 막혀 있으면 태블릿 키보드의 음성 입력을 안내"],["AI 응답","서버의 callLLM()으로 부름(시연: Gemini 무료 등급). AI_PROVIDER=off이면 대답 없이 기록만 함"],["판정","3번 말한 뒤 AI가 같은 점·다른 점·견주는 말 사용을 판정. AI를 못 쓰면 낱말 찾기로 대신함"],["주의","판정은 시안이며 검증되지 않음"]]}
  else {h="돌아보기";t="단원 총괄: 세 영역을 한 화면에";p="단원 마무리의 총괄 보고입니다. 총점 대신 읽기는 Q행렬 진단 결과(속성별 상태)로, 쓰기·말하기는 과정 기록으로 돌려줍니다. 다음 행동은 하나만 보여 줍니다.";
   d=[["잘 보여요","숙달로 분류, 판단 보류 아님"],["아직 헷갈려요","미숙달로 분류"],["더 풀어 봐야 알아요","같은 거리 조합끼리 갈리는 속성, 또는 측정 3회 미만"],["자기 평가","진단 결과와 학생의 자기 인식이 맞는지 물음. 결과를 다음 학습으로 잇는 형성적 장치"]]}
