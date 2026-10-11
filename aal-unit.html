@@ -210,6 +210,15 @@ th{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.04em}
 .teacher{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
 .teacher h3{font-size:14px;margin:0 0 6px}
 .teacher p{font-size:13.5px;margin:0 0 8px}
+.preview{margin-top:36px}
+.preview>summary{display:inline-flex;align-items:center;gap:6px;list-style:none;cursor:pointer;font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 12px;user-select:none}
+.preview>summary::-webkit-details-marker{display:none}
+.preview>summary::before{content:"▸";font-size:10px;transition:transform .15s}
+.preview[open]>summary::before{transform:rotate(90deg)}
+.preview>summary:hover{color:var(--ink);border-color:var(--muted)}
+.preview>summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.preview-body{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.preview-body p{font-size:13.5px;margin:0 0 8px}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(340px,92vw);z-index:40;background:var(--note);color:var(--note-ink);box-shadow:var(--shadow);padding:calc(env(safe-area-inset-top,0px) + 18px) 20px 24px;overflow:auto;transform:translateX(105%);transition:transform .25s;visibility:hidden}
 .drawer.open{transform:none;visibility:visible}
 .drawer .x{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;border:0;background:none;font-size:22px;cursor:pointer;color:inherit;line-height:1}
@@ -354,6 +363,7 @@ const freshW=()=>({frame:[],place:{},checks:0,checked:null,blanks:{b1:null,b2:nu
 const freshT=()=>({turns:[],draft:"",busy:false,err:null,evalRes:null,evalBusy:false,micTip:""});
 const fresh=()=>({pos:0,predB:null,predC:null,resp:freshResp(),rules:null,agree:null,teacher:false,example:false,notes:false,W:freshW(),T:freshT()});
 let S=fresh();
+let PREVIEW_OPEN=false; // 시작 화면의 교사·설계자용 미리 보기를 펼쳐 두었는지
 const R=id=>S.resp[id];
 
 function screens(){
@@ -461,9 +471,9 @@ function rIntro(){return {full:`<div class="eyebrow">5학년 1학기 4단원 · 
  <tr><td>쓰기</td><td>단원 마무리</td><td>문장 카드를 끌어다 놓아 비교하는 글 완성</td></tr>
  <tr><td>말하기</td><td>단원 마무리</td><td>AI 친구 궁금이에게 말로 설명하기</td></tr></tbody></table></div>
  <div class="actions"><span></span><button class="btn" id="next">읽기 시작</button></div>
- <div class="teacher"><h3>미리 보기 (교사·설계자용)</h3><p class="counter">예시 학생의 응답으로 앞부분을 채우고 원하는 지점부터 시작해요.</p>
+ <details class="preview" id="preview" ${PREVIEW_OPEN?'open':''}><summary>미리 보기 (교사·설계자용)</summary><div class="preview-body"><p class="counter">예시 학생의 응답으로 앞부분을 채우고 원하는 지점부터 시작해요.</p>
  <div class="opts">${DEMO.map((d,i)=>`<button class="opt" data-demo="${i}"><span class="n">${i+1}</span><span><b>${d.name}</b><br><span class="counter">세트 C부터 · ${d.what}</span></span></button>`).join('')}
- <button class="opt" id="jumpW"><span class="n">5</span><span><b>쓰기·말하기부터</b><br><span class="counter">읽기를 예시 학생 1의 응답으로 채우고 쓰기 ①로 바로 가요</span></span></button></div></div>`}}
+ <button class="opt" id="jumpW"><span class="n">5</span><span><b>쓰기·말하기부터</b><br><span class="counter">읽기를 예시 학생 1의 응답으로 채우고 쓰기 ①로 바로 가요</span></span></button></div></div></details>`}}
 
 function rSingle(sc){const it=ITEMS[sc.id],r=R(sc.id);const done=r.first!==null;let body;
  if(it.kind==="multi")body=`<div class="chips">${it.words.map(w=>{let c=r.multi.has(w)?'picked':'';if(done)c=it.ans.includes(w)?(r.multi.has(w)?'right':'wrong'):(r.multi.has(w)?'wrong':'');return `<button class="chip ${c}" data-multi="${w}" ${done?'disabled':''}>${w}</button>`}).join('')}</div>`;
@@ -818,6 +828,7 @@ function go(){S.pos++;S.W.sel=null;render()}
 function bind(){
  const sc=cur();const r=sc.id?R(sc.id):null;const m=$('#main');const q=s=>m.querySelectorAll(s);const one=s=>m.querySelector(s);
  const nx=one('#next');if(nx)nx.onclick=go;
+ const pv=one('#preview');if(pv)pv.ontoggle=()=>{PREVIEW_OPEN=pv.open};
  q('[data-demo]').forEach(b=>b.onclick=()=>startDemo(+b.dataset.demo));
  const jw=one('#jumpW');if(jw)jw.onclick=jumpWrite;
  q('[data-pick1]').forEach(b=>b.onclick=()=>{r.choice=b.dataset.pick1;render()});
