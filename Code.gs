@@ -1,15 +1,15 @@
-/* 설명하는 글 구조 AaL 앱 — 서버
+/* 설명하는 글 구조 평가 앱(진단·형성·총괄) — 서버
  * 화면은 Index.html(+Styles, App). 비밀값과 설정은 모두 스크립트 속성에 둔다(README 참고).
  */
 
 const TITLE = '설명하는 글 구조 진단 세트';
-const DEMO_CODE = 'DEMO';
+const DEMO_CODE = 'DEMO';          // 관리자 코드 기본값. 스크립트 속성 ADMIN_CODE로 바꿀 수 있다
+const CODE_RE = /^[A-Z0-9가-힣]{5}$/; // 참여자 코드: 글자·숫자 5개, 참여자가 직접 정한다
 const REPLY_PER_MIN = 6;
 const KEEP_TURNS = 8;
 
 // 응답 시트 탭과 머리글. sid는 한 번 풀이를 가리키는 값으로, 중간 저장과 최종 저장을 같은 줄로 합치는 데 쓴다.
 const TABS = {
-  codes:    ['code', 'group', 'used', 'used_at'],
   sessions: ['code', 'test', 'started_at', 'finished_at', 'predB', 'predC', 'agree',
              'rule_all', 'rule_a4', 'rule_a1', 'rule_over', 'A1', 'A2', 'A3', 'A4', 'amb', 'dist', 'stage', 'sid'],
   items:    ['code', 'item', 'set', 'first_ok', 'tries', 'mis_code', 'hits_n', 'misses_n', 'skipped', 'swap', 'count',
@@ -46,42 +46,20 @@ const clip = (s, n) => String(s === null || s === undefined ? '' : s).slice(0, n
 
 /* ═════════ 참여 코드 ═════════ */
 function normCode(c) { return String(c || '').replace(/\s+/g, '').toUpperCase().slice(0, 12); }
+function adminCode() { return normCode(prop('ADMIN_CODE', DEMO_CODE)); }
+function isAdmin(code) { return !!code && code === adminCode(); }
 
-function findCode(code) {
-  const sh = book().getSheetByName('codes');
-  const last = sh.getLastRow();
-  if (last < 2) return null;
-  const v = sh.getRange(2, 1, last - 1, TABS.codes.length).getValues();
-  for (let i = 0; i < v.length; i++) {
-    if (normCode(v[i][0]) === code) {
-      const u = v[i][2];
-      return { row: i + 2, used: u === true || String(u).toUpperCase() === 'TRUE' };
-    }
-  }
-  return null;
-}
-
-// 화면에서 코드를 넣을 때 부른다. 제출을 마친 코드는 다시 쓸 수 없다.
+// 화면에서 코드를 넣을 때 부른다. 관리자 코드이거나, 참여자가 정한 5글자 코드면 들어간다.
 function checkCode(raw) {
   const code = normCode(raw);
   if (!code) return { ok: false, reason: 'none' };
-  if (code === DEMO_CODE) return { ok: true, code: code, test: true };
-  const f = findCode(code);
-  if (!f) return { ok: false, reason: 'none' };
-  if (f.used) return { ok: false, reason: 'used' };
-  return { ok: true, code: code, test: false };
+  if (isAdmin(code)) return { ok: true, code: code, test: true };
+  if (CODE_RE.test(code)) return { ok: true, code: code, test: false };
+  return { ok: false, reason: 'format' };
 }
 
-// 저장·AI 호출 때 확인. 이미 쓴 코드도 통과시킨다(돌아보기의 자기 평가를 제출 뒤에 다시 저장하므로).
-function validCode(code) {
-  if (!code) return false;
-  if (code === DEMO_CODE) return true;
-  const cache = CacheService.getScriptCache();
-  if (cache.get('ok:' + code)) return true;
-  const ok = !!findCode(code);
-  if (ok) cache.put('ok:' + code, '1', 600);
-  return ok;
-}
+// 저장·AI 호출 때 확인한다.
+function validCode(code) { return isAdmin(code) || CODE_RE.test(code || ''); }
 
 /* ═════════ 기록 ═════════ */
 function submitAll(p) {
@@ -90,7 +68,7 @@ function submitAll(p) {
   if (!validCode(code)) return { ok: false, error: 'bad_code' };
   const sid = clip(p.sid, 40);
   if (!sid) return { ok: false, error: 'no_sid' };
-  const test = code === DEMO_CODE;
+  const test = isAdmin(code);
   const stage = p.stage === 'final' ? 'final' : 'mid';
   const base = { code: code, sid: sid };
 
@@ -108,7 +86,6 @@ function submitAll(p) {
         if (prop('SAVE_TRANSCRIPT', 'false') !== 'true') t.transcript = '';
         upsert(ss, 'talk', sid, [t]);
       }
-      if (!test) markUsed(ss, code);
     }
     return { ok: true };
   } catch (e) {
@@ -156,12 +133,6 @@ function toDate(iso) {
   return isNaN(d.getTime()) ? null : d;
 }
 
-function markUsed(ss, code) {
-  const f = findCode(code);
-  if (!f || f.used) return;
-  ss.getSheetByName('codes').getRange(f.row, 3, 1, 2).setValues([[true, new Date()]]);
-}
-
 /* ═════════ 관리용 (편집기에서 직접 실행) ═════════ */
 // 탭과 머리글을 만든다. 이미 있으면 머리글만 다시 쓴다. 비어 있는 설정 속성은 안전한 기본값으로 채운다.
 function setup() {
@@ -171,32 +142,12 @@ function setup() {
     sh.getRange(1, 1, 1, TABS[name].length).setValues([TABS[name]]).setFontWeight('bold');
     sh.setFrozenRows(1);
   });
-  ss.getSheetByName('codes').getRange('A:A').setNumberFormat('@');
   const P = PropertiesService.getScriptProperties();
   const def = { AI_PROVIDER: 'off', SAVE_TRANSCRIPT: 'false', SHOW_NOTES: 'true' };
   Object.keys(def).forEach(k => { if (!P.getProperty(k)) P.setProperty(k, def[k]); });
   Logger.log('탭 준비 완료: ' + Object.keys(TABS).join(', '));
 }
 
-// 참여 코드 n개를 만든다. 헷갈리는 글자(0 O 1 I)는 빼고 6자리.
-function generateCodes(n, group) {
-  n = n || 30;
-  group = group || '';
-  const sh = book().getSheetByName('codes');
-  const last = sh.getLastRow();
-  const have = new Set(last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues().map(r => normCode(r[0])) : []);
-  have.add(DEMO_CODE);
-  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const out = [];
-  while (out.length < n) {
-    let c = '';
-    for (let i = 0; i < 6; i++) c += A[Math.floor(Math.random() * A.length)];
-    if (!have.has(c)) { have.add(c); out.push([c, group, false, '']); }
-  }
-  sh.getRange(last + 1, 1, out.length, 4).setValues(out);
-  Logger.log(out.map(r => r[0]).join('\n'));
-  return out.map(r => r[0]);
-}
 
 /* ═════════ 말하기 (문구는 시안 그대로) ═════════ */
 const T_GREET = '안녕! 나는 궁금이야. 연필이랑 볼펜, 둘 다 글씨 쓰는 거잖아. 그런데 뭐가 같고 뭐가 달라? 설명해 줄래?';
@@ -236,7 +187,7 @@ function localEval(said) {
 
 // 같은 참여 코드에서 1분에 REPLY_PER_MIN번까지. DEMO는 여러 사람이 함께 쓰므로 풀이(sid)마다 센다.
 function allowReply(code, sid) {
-  const key = 'rl:' + (code === DEMO_CODE ? code + ':' + sid : code);
+  const key = 'rl:' + (isAdmin(code) ? code + ':' + sid : code);
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return false;
   try {
@@ -345,4 +296,30 @@ function callGemini(o) {
   const text = c && c.content && c.content.parts ? c.content.parts.filter(x => !x.thought).map(x => x.text || '').join('') : '';
   if (!text.trim()) return { error: 'no_text', detail: (c && c.finishReason) || 'empty' };
   return { text: text };
+}
+
+/* ═════════ 우리 반 리포트 (관리자 화면) ═════════ */
+// 시트의 기록을 그대로 돌려준다. 집계는 화면에서 한다. 관리자 코드로 들어왔을 때만 읽을 수 있다.
+// 말하기 원문(transcript)은 보내지 않는다.
+function classReport(p) {
+  p = p || {};
+  if (!isAdmin(normCode(p.code))) return { ok: false, error: 'not_admin' };
+  const ss = book();
+  const read = name => {
+    const sh = ss.getSheetByName(name);
+    if (!sh || sh.getLastRow() < 2) return [];
+    const head = TABS[name];
+    return sh.getRange(2, 1, sh.getLastRow() - 1, head.length).getValues().map(r => {
+      const o = {};
+      head.forEach((h, i) => { const v = r[i]; o[h] = v instanceof Date ? v.toISOString() : v; });
+      return o;
+    });
+  };
+  const isTrue = v => v === true || String(v).toUpperCase() === 'TRUE';
+  const sessions = read('sessions').filter(r => r.sid && (p.includeTest || !isTrue(r.test)));
+  const sids = new Set(sessions.map(r => r.sid));
+  const pick = name => read(name).filter(r => sids.has(r.sid));
+  const talk = pick('talk');
+  talk.forEach(t => { delete t.transcript; });
+  return { ok: true, now: new Date().toISOString(), sessions: sessions, items: pick('items'), writing: pick('writing'), talk: talk };
 }

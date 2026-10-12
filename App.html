@@ -38,14 +38,14 @@ const NUM="①②③④⑤";
 const ITEMS={
 1:{set:"A",kind:"single",q:"이 글이 설명하는 대상은 몇 가지인가요?",title:"바다의 두 동물",
  text:`<p>고래는 바다에 사는 커다란 동물입니다. 고래는 새끼를 낳아 젖을 먹여 기릅니다.</p><p>상어는 바다에 사는 물고기입니다. 상어는 날카로운 이빨이 여러 줄로 나 있습니다.</p>`,
- opts:[{k:"a",t:"고래 한 가지"},{k:"b",t:"고래와 상어 두 가지"},{k:"c",t:"고래, 상어, 바다 세 가지"}],ans:"b"},
-2:{set:"A",kind:"single",q:"밑줄 친 두 문장은 무엇을 말하고 있나요?",guide:"그렇게 알 수 있는 말도 함께 고르세요.",title:"개미와 벌의 집",
+ opts:[{k:"a",t:"고래 (한 가지)"},{k:"b",t:"고래와 상어 (두 가지)"},{k:"c",t:"고래, 상어, 바다 (세 가지)"}],ans:"b"},
+2:{set:"A",kind:"single",q:"밑줄 친 두 문장은 같은 점과 다른 점 중 무엇을 말하고 있나요?",guide:"그렇게 알 수 있는 말과 함께 알맞은 것을 고르세요.",title:"개미와 벌의 집",
  text:`<p>개미와 벌은 모두 무리를 지어 삽니다. <span class="u">개미는 땅속에 집을 짓습니다. 반면에 벌은 나무 구멍이나 바위틈에 집을 짓습니다.</span></p>`,
- opts:[{k:"a",t:"같은 점 · ‘집을’"},{k:"b",t:"같은 점 · ‘반면에’"},{k:"c",t:"다른 점 · ‘반면에’"},{k:"d",t:"다른 점 · ‘땅속에’"}],ans:"c"},
+ opts:[{k:"a",t:"같은 점, ‘집을’"},{k:"b",t:"같은 점, ‘반면에’"},{k:"c",t:"다른 점, ‘반면에’"},{k:"d",t:"다른 점, ‘땅속에’"}],ans:"c"},
 3:{set:"A",kind:"multi",q:"일의 차례를 알려 주는 말을 모두 고르세요.",guide:"알맞은 말을 모두 누른 뒤 제출하세요.",title:"씨앗 심기",
  text:`<p>먼저 화분에 흙을 담습니다. 다음으로 씨앗을 심고 흙을 살짝 덮습니다. 그런 다음 물을 듬뿍 줍니다. 마지막으로 햇빛이 잘 드는 곳에 둡니다.</p>`,
  words:["먼저","화분에","다음으로","살짝","그런 다음","듬뿍","마지막으로"],ans:["먼저","다음으로","그런 다음","마지막으로"]},
-4:{set:"A",kind:"single",q:"순서를 바꾸면 내용이 틀어지는 목록을 고르세요.",title:"두 가지 목록",
+4:{set:"A",kind:"single",q:"순서를 바꾸면 내용이 달라지는 목록을 고르세요.",title:"두 가지 목록",
  text:`<div class="box"><div class="ttl">가. 라면 끓이기</div><ol class="lst"><li>물을 끓인다</li><li>면과 수프를 넣는다</li><li>4분 더 끓인다</li></ol></div><div class="box"><div class="ttl">나. 운동의 좋은 점</div><ol class="lst"><li>몸이 튼튼해진다</li><li>기분이 좋아진다</li><li>잠을 잘 잔다</li></ol></div>`,
  opts:[{k:"a",t:"가만"},{k:"b",t:"나만"},{k:"c",t:"가와 나 둘 다"},{k:"d",t:"둘 다 아니다"}],ans:"a"},
 5:{set:"B",kind:"struct",ans:"cmp",title:"개구리와 두꺼비",need:3,sigTotal:5,organize:"cmp",
@@ -65,7 +65,7 @@ const ITEMS={
 <p><span class="sig" data-s="마지막으로">마지막으로</span> 엉긴 것을 틀에 붓고 눌러 물기를 빼면 <span class="word">네모난</span> 두부가 됩니다.</p>`,
  fb:{cmp:["견주는 대상이 둘인가요?","콩과 두부가 나오지만 둘을 견주지는 않아요. 콩이 두부로 바뀌어 가는 과정을 따라가 보세요."],
      list:["순서를 바꾸어도 될까요?","콩을 갈기 전에 두부를 틀에 부을 수 있을까요? 순서를 바꿀 수 없다면 단순히 늘어놓은 것이 아니에요."],
-     cause:["‘그래서’, ‘때문에’가 글을 이끄나요?","‘간수를 넣으면 엉긴다’에는 결과가 있지만 한 부분이에요. 문단 첫머리에 놓인 말들을 살펴보세요."]},
+     cause:["‘그래서’, ‘때문에’가 글을 이끄나요?","문단 첫머리에 놓인 말들을 살펴보세요."]},
  cards:[{id:"1",t:"콩을 물에 불린다"},{id:"2",t:"불린 콩을 갈아 콩물을 만든다"},{id:"3",t:"콩물을 끓여 천에 거른다"},{id:"4",t:"두유에 간수를 넣는다"},{id:"5",t:"틀에 붓고 눌러 물기를 뺀다"}],
  shuffle:["3","5","1","4","2"],summary:"콩을 불려 갈고, 끓여 거른 두유에 간수를 넣은 뒤, 틀에서 굳히면 두부가 돼요."},
 7:{set:"B",kind:"struct",ans:"list",title:"한지의 좋은 점",need:3,sigTotal:4,organize:null,
@@ -86,8 +86,8 @@ const ITEMS={
  fb:{cmp:["견주는 대상이 둘인가요?","이 글은 숲 하나만 다뤄요. 숲과 무엇을 견주는 문장이 있나요?"],
      seq:["‘먼저·마지막으로’가 있으니 차례 같지요?","그런데 숲이 하는 일의 순서를 바꾸면 내용이 틀려지나요? ‘마지막으로’ 문단을 맨 앞에 놓아 보세요."],
      cause:["글 전체가 까닭을 밝히고 있나요?","‘산소를 내보내기 때문입니다’는 한 문장의 까닭이에요. 글쓴이가 문단마다 하는 일은 무엇인가요?"]},
- swap:{q:"‘마지막으로’ 문단을 맨 앞으로 옮겨도 글 내용이 맞을까요?",ans:"yes",
-  ok:"맞아요. 순서를 바꿔도 내용이 틀어지지 않으니, ‘먼저·마지막으로’는 여기서 차례가 아니라 하나씩 꼽는 말이에요.",
+ swap:{q:"‘마지막으로’ 문단을 맨 앞으로 옮겨도 글 내용이 동일할까요?",ans:"yes",
+  ok:"맞아요. 순서를 바꿔도 내용이 달라지지 않으니, ‘먼저·마지막으로’는 여기서 차례가 아니라 하나씩 꼽는 말이에요.",
   no:"한번 옮겨 읽어 보세요. ‘숲은 동물의 보금자리가 됩니다’가 맨 앞에 와도 틀린 내용이 되나요? 순서를 바꿔도 된다면 늘어놓은 글이에요."}},
 9:{set:"C",kind:"frame",ans:"seq2",title:"옛날 빨래, 오늘날 빨래",need:4,sigTotal:6,needKinds:true,cmpWords:["모두","그러나","반면에"],
  sigHint:"견주는 말과 차례를 알리는 말",sigExplain:"‘모두·그러나·반면에’로 두 빨래를 견주고, ‘먼저·다음으로·마지막으로’로 각각의 차례를 말했어요. 그래서 차례 칸 두 줄을 나란히 놓는 틀이 맞아요.",
@@ -99,7 +99,7 @@ const ITEMS={
      seq1:["차례는 맞아요.","그런데 차례가 하나뿐인가요? 옛날 빨래와 오늘날 빨래, 두 가지 과정을 견주고 있어요."],
      list:["특징을 하나씩 늘어놓은 글인가요?","‘먼저·다음으로’ 같은 말과 ‘반면에’를 다시 찾아보세요."],
      cause:["‘그래서’, ‘때문에’가 글을 이끄나요?","이 글은 두 가지 빨래 과정을 견주어 설명해요."]},
- count:{q:"이 글은 몇 가지를 설명하나요?",opts:[{k:"a",t:"빨래 한 가지"},{k:"b",t:"옛날 빨래와 오늘날 빨래 두 가지"},{k:"c",t:"냇가, 방망이, 세탁기 등 여러 가지"}],ans:"b"}}};
+ count:{q:"이 글은 몇 가지를 설명하나요?",opts:[{k:"a",t:"빨래 (한 가지)"},{k:"b",t:"옛날 빨래와 오늘날 빨래 (두 가지)"},{k:"c",t:"냇가, 방망이, 세탁기 등 (여러 가지)"}],ans:"b"}}};
 
 /* ═════════ 쓰기 명세 ═════════ */
 const W_TOPIC="연필과 볼펜이 어떻게 같고 어떻게 다른지 친구에게 알려 주는 글을 쓰려고 해요.";
@@ -133,6 +133,7 @@ const freshW=()=>({frame:[],place:{},checks:0,checked:null,blanks:{b1:null,b2:nu
 const freshT=()=>({turns:[],draft:"",busy:false,err:null,evalRes:null,evalBusy:false,micTip:""});
 const fresh=()=>({pos:0,predB:null,predC:null,resp:freshResp(),rules:null,agree:null,teacher:false,example:false,notes:false,W:freshW(),T:freshT()});
 let S=fresh();
+let PREVIEW_OPEN=false; // 시작 화면의 교사·설계자용 미리 보기를 펼쳐 두었는지
 const R=id=>S.resp[id];
 
 function screens(){
@@ -192,7 +193,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const evidOptional=id=>ITEMS[id].set==="C"&&S.rules&&S.rules.all;
 function nextLabel(){const s=screens();const n=s[S.pos+1];if(!n)return"";
- return {single:"다음 문항",trans:"계속",pred:"시작",solve:`${n.id}번 문항`,evid:"근거 찾기",org:"정리하기",count:`${n.id}번 문항`,reflectB:"돌아보기",wFrame:"쓰기로",wPlace:"문장 놓기",wBlank:"이어 주는 말",wDone:"완성한 글 보기",talk:"말하기로",final:"돌아보기"}[n.k]||"다음"}
+ return {single:"다음 문항",trans:"계속",pred:"시작",solve:`${n.id}번 문항`,evid:"근거 찾기",org:"정리하기",count:`${n.id}번 문항`,reflectB:"돌아보기",wFrame:"쓰기 평가 시작",wPlace:"문장 놓기",wBlank:"이어 주는 말",wDone:"완성한 글 보기",talk:"말하기 평가 시작",final:"돌아보기"}[n.k]||"다음"}
 function passageHTML(id,taps){const it=ITEMS[id];return `<div class="passage-head">지문</div><div class="passage ${taps?'taps':''}"><div class="ttl">${it.title}</div>${it.text}</div>`}
 function stemHTML(num,q,guide){return `<div class="stem"><div class="qnum">${num}</div><div class="qtext">${q}</div></div><div class="qguide">${guide||''}</div>`}
 
@@ -203,7 +204,7 @@ function renderTop(){
  let sub="";
  if(sec==="read"&&sc.k!=="intro"){
   const it=sc.id?ITEMS[sc.id]:null;const set=sc.k==="trans"?"A":it?it.set:sc.k==="reflectB"?"B":sc.set||"A";
-  const setName={A:"세트 A · 단일 속성",B:"세트 B · 구조 학습 뒤",C:"세트 C · 단원 마무리"}[set];
+  const setName={A:"세트 A (진단)",B:"세트 B (형성)",C:"세트 C (총괄)"}[set];
   const ids=Object.keys(ITEMS).filter(i=>ITEMS[i].set===set);
   const pills=ids.map(i=>{const done=firstOk(i)!==null;return `<span class="pill-n ${+i===sc.id?'on':done?'done':''}">${i}</span>`}).join('');
   let stages="";
@@ -214,7 +215,7 @@ function renderTop(){
   sub=`<span>쓰기 · 연필과 볼펜</span><div class="stages">${st.map(([k,t])=>`<span class="stage ${k===sc.k?'on':''}">${t}</span>`).join('')}</div>`}
  else if(sec==="talk"){const n=S.T.turns.filter(t=>t.role==="me").length;sub=`<span>말하기 · 궁금이에게 설명하기</span><div class="turns">${Array.from({length:T_MAX},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}<span>${n}/${T_MAX}번 말함</span></div>`}
  const pct=Math.round(S.pos/(all.length-1)*100);
- $('#top').innerHTML=`<div class="top-in"><span class="brand">설명하는 글, 짜임을 찾아라</span><div class="tabs">${tabs}</div>${CFG.showNotes?`<button class="notebtn" id="noteBtn" aria-pressed="${S.notes}">설계 노트</button>`:''}</div>${sub?`<div class="sub">${sub}</div>`:''}<div class="bar"><i style="width:${pct}%"></i></div>`;
+ $('#top').innerHTML=`<div class="top-in"><span class="brand">설명하는 글의 구조 파악하기</span><div class="tabs">${tabs}</div>${CFG.showNotes&&SES.test?`<button class="notebtn" id="noteBtn" aria-pressed="${S.notes}">설계 노트</button>`:''}</div>${sub?`<div class="sub">${sub}</div>`:''}<div class="bar"><i style="width:${pct}%"></i></div>`;
  const nb=$('#noteBtn');if(nb)nb.onclick=()=>{S.notes=!S.notes;renderNote();renderTop()}}
 
 function layout(r){
@@ -226,6 +227,7 @@ function layout(r){
 let lastPos=-1;
 function render(){
  if(!SES.code){renderCode();return}
+ if(REPORT.open){renderReport();return}
  const sc=cur();const fn={intro:rIntro,single:rSingle,trans:rTrans,pred:rPred,solve:rSolve,evid:rEvid,org:rOrg,count:rCount,reflectB:rReflectB,wFrame:rWFrame,wPlace:rWPlace,wBlank:rWBlank,wDone:rWDone,talk:rTalk,final:rFinal}[sc.k];
  const entering=lastPos!==S.pos;
  if(entering){$('#main').dataset.lkey="";clkScreen(sc);if(sc.k==="final"&&!SES.finishedAt){SES.finishedAt=new Date().toISOString();SES.save="saving"}}
@@ -237,10 +239,10 @@ function render(){
 /* ═════════ 참여 코드 ═════════ */
 const CODE_UI={val:"",busy:false,err:""};
 function renderCode(){
- $('#top').innerHTML=`<div class="top-in"><span class="brand">설명하는 글, 짜임을 찾아라</span></div><div class="bar"><i style="width:0%"></i></div>`;
- $('#main').innerHTML=`<div class="single"><div class="col"><div class="eyebrow">시작하기 전에</div><h2>참여 코드를 넣어 주세요</h2>
- <p class="lead">선생님께 받은 참여 코드를 넣으면 시작할 수 있어요.</p>
- <form class="codeform" id="codeForm"><input class="codein" id="codeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" aria-label="참여 코드" value="${esc(CODE_UI.val)}" ${CODE_UI.busy?'disabled':''}>
+ $('#top').innerHTML=`<div class="top-in"><span class="brand">설명하는 글의 구조 파악하기</span></div><div class="bar"><i style="width:0%"></i></div>`;
+ $('#main').innerHTML=`<div class="single"><div class="col"><div class="eyebrow">시작하기 전에</div><h2>참여 코드를 정해 주세요</h2>
+ <p class="lead">글자나 숫자 5개로 나만의 참여 코드를 정해 넣어 주세요. 내 기록은 이 코드로 저장돼요.</p>
+ <form class="codeform" id="codeForm"><input class="codein" id="codeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" aria-label="참여 코드" placeholder="예: AB123" value="${esc(CODE_UI.val)}" ${CODE_UI.busy?'disabled':''}>
  <button class="btn" ${CODE_UI.busy||!CODE_UI.val.trim()?'disabled':''}>${CODE_UI.busy?'확인하는 중…':'들어가기'}</button></form>
  ${CODE_UI.err?`<div class="fb warn"><b>${CODE_UI.err}</b></div>`:''}</div></div>`;
  $('#drawer').className="drawer";
@@ -250,7 +252,7 @@ function renderCode(){
 async function enterCode(){const v=CODE_UI.val.trim();if(!v||CODE_UI.busy)return;CODE_UI.busy=true;CODE_UI.err="";renderCode();
  try{const res=await server("checkCode",v);
   if(res&&res.ok){SES.code=res.code;SES.test=!!res.test;newRun();CODE_UI.busy=false;render();return}
-  CODE_UI.err=res&&res.reason==="used"?"이미 끝까지 마친 참여 코드예요. 선생님께 새 코드를 받아 주세요.":"없는 참여 코드예요. 다시 확인해 주세요."}
+  CODE_UI.err="참여 코드는 글자나 숫자 5개로 정해 주세요."}
  catch(e){console.warn(e);CODE_UI.err="지금은 코드를 확인할 수 없어요. 잠시 뒤에 다시 해 주세요."}
  CODE_UI.busy=false;renderCode()}
 function newRun(){S=fresh();CLK.id=null;CLK.t0=null;lastPos=-1;startSession()}
@@ -291,19 +293,164 @@ function saveAll(stage){const p=payload(stage);const sid=SES.sid;
  saveChain=saveChain.then(()=>server("submitAll",p)).then(r=>{if(!r||!r.ok)throw new Error(r&&r.error||"save failed");if(stage==="final"&&sid===SES.sid){SES.save="saved";render()}})
   .catch(e=>{console.warn("저장 실패",stage,e);if(stage==="final"&&sid===SES.sid){SES.save="failed";render()}})}
 
+/* ═════════ 우리 반 리포트 (관리자 화면) ═════════ */
+// 관리자 코드로 들어왔을 때만 열린다. 서버의 classReport가 시트 기록을 그대로 주고, 집계는 여기서 한다.
+const REPORT={open:false,busy:false,err:"",data:null,withTest:false};
+function openReport(){REPORT.open=true;if(!REPORT.data)loadReport();else render()}
+function loadReport(){REPORT.busy=true;REPORT.err="";render();
+ server("classReport",{code:SES.code,includeTest:REPORT.withTest}).then(r=>{if(!r||!r.ok)throw new Error(r&&r.error||"failed");REPORT.data=r})
+  .catch(e=>{console.warn("리포트",e);REPORT.err="기록을 불러오지 못했어요. 잠시 뒤에 ‘새로 고침’을 눌러 주세요."})
+  .finally(()=>{REPORT.busy=false;if(REPORT.open)render()})}
+const isT=v=>v===true||String(v).toUpperCase()==="TRUE";
+const isF=v=>v===false||String(v).toUpperCase()==="FALSE";
+const num=v=>v===""||v===null||v===undefined||isNaN(+v)?null:+v;
+const pctOf=(a,b)=>b?Math.round(a/b*100)+"%":"—";
+const MIS_NAME={M1:"두 대상을 견준 글을 열거로 읽음",M2:"일부 까닭 문장에 끌려 인과로 봄",M3:"‘첫째·둘째’를 보고 순서로 고름",M4:"‘먼저·마지막으로’를 보고 순서로 고름",M5:"한 문장의 차례에 끌려 순서로 봄","A1 오류":"견줄 대상이 몇 가지인지 잘못 봄","A4 오류":"순서를 못 바꾸는 과정을 열거로 봄","A3 미반영":"두 과정의 차례를 함께 담지 못함"};
+const ST=[["good","●","잘 보여요"],["confused","◐","아직 헷갈려요"],["unsure","○","더 풀어 봐야 알아요"]];
+function reportStats(D){
+ const ss=D.sessions,fin=ss.filter(s=>s.stage==="final");
+ const bySid={};D.items.forEach(r=>{(bySid[r.sid]=bySid[r.sid]||{})[r.item]=r});
+ const state=(s,k)=>{const c=ATTR[k].code;if(String(s.amb||"").split(",").includes(c))return"unsure";const v=num(s[c]);return v===1?"good":v===0?"confused":"unsure"};
+ const base=fin.length?fin:ss;
+ const attrs=ATTR.map((a,k)=>{const c={good:0,confused:0,unsure:0};base.forEach(s=>c[state(s,k)]++);return {a,c}});
+ const firstOkOf=(s,id)=>{const r=(bySid[s.sid]||{})[id];return r?(isT(r.first_ok)?1:isF(r.first_ok)?0:null):null};
+ const items=Object.keys(ITEMS).map(Number).map(id=>{const rows=ss.map(s=>(bySid[s.sid]||{})[id]).filter(r=>r&&(isT(r.first_ok)||isF(r.first_ok)));
+  const mc={};rows.forEach(r=>{if(r.mis_code)mc[r.mis_code]=(mc[r.mis_code]||0)+1});
+  return {id,set:ITEMS[id].set,n:rows.length,ok:rows.filter(r=>isT(r.first_ok)).length,top:Object.entries(mc).sort((x,y)=>y[1]-x[1])[0]||null}});
+ const mis={};D.items.forEach(r=>{if(r.mis_code&&bySid[r.sid])mis[r.mis_code]=(mis[r.mis_code]||0)+1});
+ const rules=[["rule_a4","8번에 ‘순서 바꿔 보기’ 추가"],["rule_a1","9번 앞에 ‘대상 세기’ 추가"],["rule_all","근거 찾기를 학생이 고름"],["rule_over","예측 전 지난 결과 보여 줌"]]
+  .map(([k,t])=>({t,n:ss.filter(s=>isT(s[k])).length,of:ss.filter(s=>isT(s[k])||isF(s[k])).length}));
+ const calib=(key,ids)=>CONF.map((t,i)=>{const g=ss.filter(s=>num(s[key])===i);const sc=g.map(s=>ids.filter(id=>firstOkOf(s,id)===1).length);
+  return {t,n:g.length,avg:g.length?sc.reduce((a,b)=>a+b,0)/g.length:null,max:ids.length}});
+ const avg=a=>{const v=a.map(num).filter(x=>x!==null);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null};
+ const mins=fin.map(s=>{const a=Date.parse(s.started_at),b=Date.parse(s.finished_at);return a&&b&&b>a?(b-a)/60000:null}).filter(x=>x!==null).sort((a,b)=>a-b);
+ const median=mins.length?(mins.length%2?mins[(mins.length-1)/2]:(mins[mins.length/2-1]+mins[mins.length/2])/2):null;
+ const W=D.writing,T=D.talk;const sig={};
+ T.forEach(t=>String(t.signals||"").split(",").map(x=>x.trim()).filter(Boolean).forEach(x=>{sig[x]=(sig[x]||0)+1}));
+ const agreeN=fin.filter(s=>num(s.agree)!==null);
+ // ── Q행렬 기반 집계: 분류 결과(base)와 같은 학생들의 첫 시도 정오로 본다
+ const baseSid=new Set(base.map(s=>s.sid));
+ const MIS_A={};Object.values(MIS).forEach(m=>{if(!(m.code in MIS_A))MIS_A[m.code]=m.a});
+ const misA=ATTR.map(()=>({})),misFree={};
+ D.items.forEach(r=>{if(!r.mis_code||!baseSid.has(r.sid))return;const a=MIS_A[r.mis_code];const o=a===null||a===undefined?misFree:misA[a];o[r.mis_code]=(o[r.mis_code]||0)+1});
+ const answered=(s,k)=>Object.keys(Q).filter(id=>Q[id][k]&&firstOkOf(s,+id)!==null).length;
+ attrs.forEach((x,k)=>{x.few=base.filter(s=>state(s,k)==="unsure"&&answered(s,k)<3).length;x.tie=x.c.unsure-x.few;
+  x.mis=Object.entries(misA[k]).sort((a,b)=>b[1]-a[1])});
+ const etaOf=(s,id)=>{const need=Q[id].map((q,k)=>q?k:-1).filter(k=>k>=0);
+  if(need.some(k=>state(s,k)==="confused"))return 0;if(need.every(k=>state(s,k)==="good"))return 1;return null};
+ const qItems=Object.keys(Q).map(Number).map(id=>{const g={id,q:Q[id],n:0,ok:0,n1:0,ok1:0,n0:0,ok0:0,skip:0};const mc={};
+  base.forEach(s=>{const x=firstOkOf(s,id);if(x===null)return;g.n++;g.ok+=x;
+   const r=(bySid[s.sid]||{})[id];if(r&&r.mis_code)mc[r.mis_code]=(mc[r.mis_code]||0)+1;
+   const e=etaOf(s,id);if(e===null)g.skip++;else if(e){g.n1++;g.ok1+=x}else{g.n0++;g.ok0+=x}});
+  g.p1=g.n1?g.ok1/g.n1:null;g.p0=g.n0?g.ok0/g.n0:null;g.gap=g.p1!==null&&g.p0!==null?g.p1-g.p0:null;
+  g.miss=(g.n1-g.ok1)+g.ok0;g.top=Object.entries(mc).sort((x,y)=>y[1]-x[1])[0]||null;return g});
+ const sym=st=>st==="good"?"1":st==="confused"?"0":"?";
+ const prof={};base.forEach(s=>{const key=ATTR.map((_,k)=>sym(state(s,k))).join("");(prof[key]=prof[key]||[]).push(s.code)});
+ const profiles=Object.entries(prof).map(([key,codes])=>({key,codes,n:codes.length}))
+  .sort((a,b)=>b.n-a.n||b.key.split("1").length-a.key.split("1").length||a.key.localeCompare(b.key));
+ const dists=base.map(s=>({code:s.code,d:num(s.dist)})).filter(x=>x.d!==null);
+ const fit={n:dists.length,d0:dists.filter(x=>x.d===0).length,d1:dists.filter(x=>x.d===1).length,d2:dists.filter(x=>x.d>=2)};
+ return {ss,fin,base,attrs,items,state,firstOkOf,median,qItems,profiles,fit,misFree:Object.entries(misFree).sort((a,b)=>b[1]-a[1]),
+  mis:Object.entries(mis).sort((a,b)=>b[1]-a[1]),rules,calibB:calib("predB",[5,6,7]),calibC:calib("predC",[8,9]),
+  agree:[0,1,2].map(i=>agreeN.filter(s=>num(s.agree)===i).length),agreeN:agreeN.length,
+  W:{n:W.length,frameFirst:W.filter(w=>String(w.frame_tries||"").split(",")[0]==="table").length,place:avg(W.map(w=>w.place_checks)),blank:avg(W.map(w=>w.blank_checks))},
+  T:{n:T.filter(t=>num(t.turns_n)>0).length,judged:T.filter(t=>isT(t.same)||isF(t.same)).length,same:T.filter(t=>isT(t.same)).length,diff:T.filter(t=>isT(t.diff)).length,both:T.filter(t=>isT(t.same)&&isT(t.diff)).length,sig:Object.entries(sig).sort((a,b)=>b[1]-a[1])}}}
+function barRow(label,val,max,txt,sub){const w=max?Math.max(val/max*100,val?2:0):0;
+ return `<div class="rb-row" title="${esc(label)}: ${esc(txt)}"><span class="rb-lab">${label}</span><span class="rb-track"><i style="width:${w}%"></i></span><span class="rb-val">${txt}${sub?`<small>${sub}</small>`:''}</span></div>`}
+function fmtNum(x,d){return x===null||x===undefined?"—":(Math.round(x*Math.pow(10,d||0))/Math.pow(10,d||0)).toLocaleString("ko-KR")}
+function reportBody(R){
+ const legend=`<div class="legend">${ST.map(([k,sym,t])=>`<span><i class="st-${k}"></i><span class="sym-${k}">${sym}</span> ${t}</span>`).join('')}</div>`;
+ const misList=list=>list.map(([c,n])=>`<span title="${esc(MIS_NAME[c]||'')}"><b>${esc(c)}</b> ${MIS_NAME[c]||''} <b>${n}</b>번</span>`).join('');
+ const attrRows=R.attrs.map(({a,c,few,tie,mis})=>{const n=c.good+c.confused+c.unsure;
+  return `<div class="rs-row"><div class="rs-lab"><b>${a.code}</b> ${a.name}</div>
+  <div class="rs-bar" role="img" aria-label="${a.name}: 잘 보여요 ${c.good}명, 아직 헷갈려요 ${c.confused}명, 더 풀어 봐야 알아요 ${c.unsure}명">${ST.map(([k,,t])=>c[k]?`<i class="st-${k}" style="flex:${c[k]}" title="${t} ${c[k]}명 (${pctOf(c[k],n)})"></i>`:'').join('')}</div>
+  <div class="rs-num">${ST.map(([k,sym,t])=>`<span><span class="sym-${k}">${sym}</span> ${t} <b>${c[k]}</b>${k==="unsure"&&c.unsure?` (문항 모자람 ${few} · 두 조합 사이 ${tie})`:''}</span>`).join('')}</div>
+  ${mis.length?`<div class="rs-mis"><span class="rs-mis-h">관련 오답</span>${misList(mis)}</div>`:''}</div>`}).join('');
+ const symCell=ch=>{const st=ch==="1"?"good":ch==="0"?"confused":"unsure";const m=ST.find(x=>x[0]===st);return `<td><span class="sym-${st}" title="${m[2]}">${m[1]}</span></td>`};
+ const profMax=R.profiles.length?R.profiles[0].n:0;
+ const profRows=R.profiles.map(p=>`<tr>${[...p.key].map(symCell).join('')}<td class="num">${p.n}명</td><td><span class="meter"><i style="width:${profMax?p.n/profMax*100:0}%"></i></span></td><td class="codes">${p.codes.map(esc).join(', ')}</td></tr>`).join('');
+ const pctC=(a,b)=>b?`${pctOf(a,b)} <small>${a}/${b}</small>`:'<small>—</small>';
+ const verdict=g=>g.n1<2||g.n0<2?'<span class="pill m">한쪽이 2명 미만</span>':g.gap>=.6?'<span class="pill g">잘 가름</span>':g.gap<.3?`<span class="pill w">약함</span>${g.p1<.7?' <small>갖춘 학생도 자주 틀림</small>':''}${g.p0>=.3?' <small>못 갖춘 학생도 자주 맞힘</small>':''}`:'<span class="pill m">보통</span>';
+ const qRows=R.qItems.map(g=>`<tr><td>${g.id}번 <small>${ITEMS[g.id].set}</small></td>${g.q.map(q=>`<td class="qc">${q?'●':''}</td>`).join('')}
+  <td>${pctC(g.ok,g.n)}${g.top?`<br><small>많이 고른 오답 ${esc(g.top[0])}</small>`:''}</td><td>${pctC(g.ok1,g.n1)}</td><td>${pctC(g.ok0,g.n0)}</td>
+  <td><span class="gap">${g.gap===null?'—':g.gap.toFixed(2)}</span><span class="meter"><i style="width:${g.gap>0?g.gap*100:0}%"></i></span></td><td class="num">${g.n?`${g.miss}명`:'—'}</td><td>${g.n?verdict(g):''}</td></tr>`).join('');
+ const F=R.fit;
+ const ruleRows=R.rules.map(r=>barRow(r.t,r.n,r.of,r.of?`${r.n}/${r.of}명`:'—')).join('');
+ const calTable=(rows,title)=>`<div class="tbl"><table><thead><tr><th>${title}</th><th>인원</th><th>첫 시도에 맞힌 문항(평균)</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.t}</td><td>${r.n}명</td><td>${r.avg===null?'—':`${fmtNum(r.avg,1)} / ${r.max}`}</td></tr>`).join('')}</tbody></table></div>`;
+ const sigMax=R.T.sig.length?R.T.sig[0][1]:0;
+ const sigRows=R.T.sig.length?R.T.sig.map(([w,n])=>barRow(esc(w),n,sigMax,`${n}명`)).join(''):'<p class="counter">아직 판정된 말하기 기록이 없어요.</p>';
+ const people=[...R.ss].sort((a,b)=>(a.stage==="final"?0:1)-(b.stage==="final"?0:1)||String(a.code).localeCompare(String(b.code)));
+ const ruleShort=s=>[["rule_a4","순서 바꿔 보기"],["rule_a1","대상 세기"],["rule_all","근거 선택"],["rule_over","지난 결과"]].filter(([k])=>isT(s[k])).map(([,t])=>t).join(", ")||"—";
+ const durOf=s=>{const a=Date.parse(s.started_at),b=Date.parse(s.finished_at);return a&&b&&b>a?Math.round((b-a)/60000)+"분":"—"};
+ const personRows=people.map(s=>{const ok=Object.keys(ITEMS).filter(id=>R.firstOkOf(s,+id)===1).length;
+  return `<tr><td>${esc(s.code)}${isT(s.test)?' <span class="pill m">예시</span>':''}</td><td>${s.stage==="final"?'<span class="pill g">마침</span>':'<span class="pill m">진행 중</span>'}</td>
+  ${ATTR.map((_,k)=>{const st=R.state(s,k);const m=ST.find(x=>x[0]===st);return `<td><span class="sym-${st}" title="${m[2]}">${m[1]}</span></td>`}).join('')}
+  <td>${ok}/9</td><td>${num(s.dist)===null?'—':num(s.dist)}</td><td>${ruleShort(s)}</td><td>${durOf(s)}</td></tr>`}).join('');
+ return `<div class="tiles">
+  <div class="tile"><small>참여</small><strong>${R.ss.length}</strong><span>명</span></div>
+  <div class="tile"><small>끝까지 마침</small><strong>${R.fin.length}</strong><span>명</span></div>
+  <div class="tile"><small>걸린 시간 (가운데 값)</small><strong>${R.median===null?'—':fmtNum(R.median)}</strong><span>${R.median===null?'':'분'}</span></div>
+  <div class="tile"><small>결과가 ‘비슷해요’</small><strong>${R.agree[0]}</strong><span>/ ${R.agreeN}명</span></div></div>
+ <div class="rsec"><h3>진단</h3><span>네 가지 힘의 상태</span></div>
+ <p class="rnote">${R.fin.length?`끝까지 마친 ${R.fin.length}명의 최종 진단(1~9번) 기준`:`아직 마친 사람이 없어 중간 진단(1~7번) 기준`}이에요. ○는 재는 문항이 모자라거나 두 조합 사이에서 갈리지 않은 경우예요.</p>
+ ${legend}${attrRows}
+ ${R.misFree.length?`<div class="rs-mis"><span class="rs-mis-h">속성에 묶지 않은 오답</span>${misList(R.misFree)}</div>`:''}
+ <div class="rsec"><h3>진단</h3><span>속성 조합 (프로파일)</span></div>
+ <p class="rnote">같은 조합끼리 묶으면 함께 지도할 집단이 보여요.</p>
+ <div class="tbl"><table class="prof"><thead><tr><th>A1</th><th>A2</th><th>A3</th><th>A4</th><th>인원</th><th></th><th>코드</th></tr></thead><tbody>${profRows}</tbody></table></div>
+ <div class="rsec"><h3>진단</h3><span>Q행렬과 문항</span></div>
+ <p class="rnote">●는 필요한 속성, 가르는 힘은 갖춘 학생 정답률 − 못 갖춘 학생 정답률(1 − slip − guess)로 난도와는 다른 값이에요.</p>
+ <p class="rnote swipe">표를 옆으로 밀면 갖춘·못 갖춘 학생 정답과 가르는 힘이 보여요.</p>
+ <div class="tbl"><table class="qtab"><thead><tr><th>문항</th><th>A1</th><th>A2</th><th>A3</th><th>A4</th><th>전체 정답</th><th>갖춘 학생 정답<br><small>1 − slip</small></th><th>못 갖춘 학생 정답<br><small>guess</small></th><th>가르는 힘</th><th>어긋남</th><th>읽기</th></tr></thead><tbody>${qRows}</tbody></table></div>
+ <p class="rnote">어긋남은 분류로 예상한 정오와 실제가 다른 학생 수예요. 10명 안팎이라 기술 통계로만 읽어 주세요.</p>
+ <div class="rsec"><h3>진단</h3><span>Q행렬로 설명되는 정도</span></div>
+ <div class="tiles">
+  <div class="tile"><small>예상과 똑같음 (다른 문항 0개)</small><strong>${F.d0}</strong><span>/ ${F.n}명</span></div>
+  <div class="tile"><small>1개 다름</small><strong>${F.d1}</strong><span>/ ${F.n}명</span></div>
+  <div class="tile"><small>2개 이상 다름</small><strong>${F.d2.length}</strong><span>/ ${F.n}명${F.d2.length?` · ${F.d2.map(x=>`${esc(x.code)}(${x.d})`).join(', ')}`:''}</span></div></div>
+ <p class="rnote">이상 응답과 다른 문항 수예요. 2개 이상이면 실수가 잦았거나 Q행렬로 설명되지 않는 풀이예요.</p>
+ <div class="rsec"><h3>형성</h3><span>중간 진단으로 세트 C에서 달라진 도움</span></div>${ruleRows}
+ <div class="rsec"><h3>형성</h3><span>예측(확신도)과 실제 결과</span></div>
+ <div class="two-col">${calTable(R.calibB,"세트 B 예측")}${calTable(R.calibC,"세트 C 예측")}</div>
+ <div class="rsec"><h3>총괄</h3><span>쓰기와 말하기</span></div>
+ <div class="tiles">
+  <div class="tile"><small>틀을 처음에 맞힘</small><strong>${R.W.frameFirst}</strong><span>/ ${R.W.n}명</span></div>
+  <div class="tile"><small>문장 놓기 확인 (평균)</small><strong>${fmtNum(R.W.place,1)}</strong><span>${R.W.place===null?'':'번'}</span></div>
+  <div class="tile"><small>이어 주는 말 확인 (평균)</small><strong>${fmtNum(R.W.blank,1)}</strong><span>${R.W.blank===null?'':'번'}</span></div>
+  <div class="tile"><small>같은 점·다른 점 모두 말함</small><strong>${R.T.judged?R.T.both:'—'}</strong><span>${R.T.judged?`같은 점 ${R.T.same} · 다른 점 ${R.T.diff} / ${R.T.judged}명`:''}</span></div></div>
+ <p class="rnote">말하기에서 쓴 견주는 말</p>${sigRows}
+ <div class="rsec"><h3>참여자별</h3><span>${R.ss.length}명</span></div>
+ <div class="tbl"><table><thead><tr><th>코드</th><th>상태</th><th>A1</th><th>A2</th><th>A3</th><th>A4</th><th>첫 시도 정답</th><th>어긋남</th><th>달라진 도움</th><th>걸린 시간</th></tr></thead><tbody>${personRows}</tbody></table></div>
+ <p class="counter">같은 코드로 두 번 들어오면 줄이 따로 생겨요. 말하기 원문은 리포트에 넣지 않아요.</p>`}
+function renderReport(){
+ $('#top').innerHTML=`<div class="top-in"><span class="brand">설명하는 글의 구조 파악하기</span><div class="tabs"><span class="tab on">우리 반 리포트</span></div><button class="notebtn" id="repBack">활동 화면으로</button></div><div class="bar"><i style="width:0%"></i></div>`;
+ $('#drawer').className="drawer";
+ const D=REPORT.data;let body;
+ if(!D)body=REPORT.err?`<div class="fb warn"><b>${REPORT.err}</b></div>`:`<p class="counter">기록을 불러오는 중이에요…</p>`;
+ else if(!D.sessions.length)body=`<div class="fb info"><b>아직 기록이 없어요.</b>참여자가 세트 C를 시작하면 중간 기록이, 돌아보기에 들어가면 최종 기록이 여기에 나타나요.${REPORT.withTest?'':' 관리자 코드로 해 본 기록을 보려면 ‘예시 기록도 보기’를 켜세요.'}</div>`;
+ else body=reportBody(reportStats(D));
+ const when=D?new Date(D.now).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+" 기준":"";
+ $('#main').innerHTML=`<div class="single"><div class="col report"><div class="eyebrow">관리자 화면</div><h2>우리 반 리포트</h2>
+  <div class="rep-tools"><span class="counter">${when}${REPORT.err&&D?` · ${REPORT.err}`:''}</span>
+  <label class="rep-check"><input type="checkbox" id="repTest" ${REPORT.withTest?'checked':''}> 예시 기록도 보기</label>
+  <button class="btn ghost" id="repReload" ${REPORT.busy?'disabled':''}>${REPORT.busy?'불러오는 중…':'새로 고침'}</button></div>${body}</div></div>`;
+ $('#repBack').onclick=()=>{REPORT.open=false;render()};
+ $('#repReload').onclick=loadReport;
+ $('#repTest').onchange=e=>{REPORT.withTest=e.target.checked;loadReport()}}
+
 /* ═════════ 읽기 화면 ═════════ */
-function rIntro(){return {full:`<div class="eyebrow">5학년 1학기 4단원 · 대상을 설명해요</div><h2>설명하는 글, 짜임을 찾아봐요</h2>
+function rIntro(){return {full:`<div class="eyebrow">5학년 1학기 4단원 · 대상을 설명해요</div><h2>설명하는 글의 구조 파악하기</h2>
  <p class="lead">글을 읽고, 쓰고, 말해 보는 활동이에요. 다 마치면 내가 어떤 부분을 잘 보고, 어떤 부분이 아직 헷갈리는지 알려 줘요.</p>
  <div class="tbl"><table><thead><tr><th>영역</th><th>언제</th><th>하는 일</th></tr></thead><tbody>
- <tr><td>읽기 · 세트 A</td><td>신호어를 배운 뒤</td><td>1~4번, 빠르게 풀고 정답 확인</td></tr>
- <tr><td>읽기 · 세트 B</td><td>글의 구조를 배운 뒤</td><td>5~7번, 예측 → 풀기·근거·정리 → 돌아보기</td></tr>
- <tr><td>읽기 · 세트 C</td><td>단원 마무리</td><td>8~9번, 앞 결과에 따라 도움이 달라짐</td></tr>
+ <tr><td>읽기-세트 A</td><td>속성 진단</td><td>1~4번, 빠르게 풀고 정답 확인</td></tr>
+ <tr><td>읽기-세트 B</td><td>학습 형성</td><td>5~7번, 예측 → 풀기·근거·정리 → 돌아보기</td></tr>
+ <tr><td>읽기-세트 C</td><td>총괄평가</td><td>8~9번, 앞 결과에 따라 도움이 달라짐</td></tr>
  <tr><td>쓰기</td><td>단원 마무리</td><td>문장 카드를 끌어다 놓아 비교하는 글 완성</td></tr>
- <tr><td>말하기</td><td>단원 마무리</td><td>AI 친구 궁금이에게 말로 설명하기</td></tr></tbody></table></div>
- <div class="actions"><span></span><button class="btn" id="next">읽기 시작</button></div>
- ${SES.test?`<div class="teacher"><h3>미리 보기 (교사·설계자용)</h3><p class="counter">예시 학생의 응답으로 앞부분을 채우고 원하는 지점부터 시작해요.</p>
- <div class="opts">${DEMO.map((d,i)=>`<button class="opt" data-demo="${i}"><span class="n">${i+1}</span><span><b>${d.name}</b><br><span class="counter">세트 C부터 · ${d.what}</span></span></button>`).join('')}
- <button class="opt" id="jumpW"><span class="n">5</span><span><b>쓰기·말하기부터</b><br><span class="counter">읽기를 예시 학생 1의 응답으로 채우고 쓰기 ①로 바로 가요</span></span></button></div></div>`:''}`}}
+ <tr><td>말하기</td><td>단원 마무리</td><td>궁금이에게 말로 설명하기</td></tr></tbody></table></div>
+ <div class="actions"><span></span><button class="btn" id="next">읽기 평가 시작</button></div>
+ ${SES.test?`<div class="preview"><div class="pv-bar"><button type="button" class="pv-toggle pv-report" id="openReport">우리 반 리포트</button><button type="button" class="pv-toggle" id="pvToggle" aria-expanded="${PREVIEW_OPEN}" aria-controls="pvBody">미리 보기 (교사·설계자용)</button></div>${PREVIEW_OPEN?`<div class="preview-body" id="pvBody"><p class="counter">예시 학생의 응답으로 앞부분을 채우고 원하는 지점부터 시작해요.</p>
+ <div class="opts">${DEMO.map((d,i)=>`<button class="opt" data-demo="${i}"><span class="n">${i+1}</span><span><b>${d.name}</b><br><span class="counter">${d.what}</span></span></button>`).join('')}
+ <button class="opt" id="jumpW"><span class="n">5</span><span><b>쓰기·말하기부터</b><br><span class="counter">읽기 평가를 예시 학생 1의 응답으로 채우고 쓰기 ①로 바로 넘어감</span></span></button></div></div>`:''}</div>`:''}`}}
 
 function rSingle(sc){const it=ITEMS[sc.id],r=R(sc.id);const done=r.first!==null;let body;
  if(it.kind==="multi")body=`<div class="chips">${it.words.map(w=>{let c=r.multi.has(w)?'picked':'';if(done)c=it.ans.includes(w)?(r.multi.has(w)?'right':'wrong'):(r.multi.has(w)?'wrong':'');return `<button class="chip ${c}" data-multi="${w}" ${done?'disabled':''}>${w}</button>`}).join('')}</div>`;
@@ -314,23 +461,23 @@ function rSingle(sc){const it=ITEMS[sc.id],r=R(sc.id);const done=r.first!==null;
  <div class="actions"><span class="counter">세트 A는 정답만 바로 확인해요.</span>${done?`<button class="btn" id="next">${nextLabel()}</button>`:`<button class="btn" id="submit" ${can?'':'disabled'}>제출</button>`}</div>`}}
 
 function rTrans(){const ok=[1,2,3,4].filter(id=>R(id).first).length;
- return {full:`<div class="eyebrow">세트 A 끝</div><h2>세트 A를 마쳤어요</h2><p class="lead">${ok}문항을 맞혔어요. 이제 수업에서 설명하는 글의 구조를 배운 뒤라고 생각하고 세트 B로 넘어가요.</p>
- <div class="fb info"><b>세트 A 응답은 저장됐어요.</b>점수로 쓰지 않고, 세트 B·C 응답과 함께 마지막 진단에 쓰여요.</div>
+ return {full:`<div class="eyebrow">세트 A 끝</div><h2>세트 A를 마쳤어요</h2><p class="lead">${ok}문항을 맞혔어요. 세트 B로 넘어가 볼까요?</p>
+ <div class="fb info"><b>세트 A 응답은 저장됐어요.</b></div>
  <div class="actions"><span></span><button class="btn" id="next">세트 B로</button></div>`}}
 
 function rPred(sc){
  if(sc.set==="C"&&!S.rules)computeRules();
  const key=sc.set==="B"?"predB":"predC";const c=[["자신 있어요","○"],["조금 헷갈려요","△"],["잘 모르겠어요","?"]];const n=sc.set==="B"?"세 편":"두 편";
  const overNote=sc.set==="C"&&S.rules.over?`<div class="adapt"><b>지난번 돌아보기</b><span>세트 B에서 ‘자신 있어요’라고 했는데, 세 문항 중 ${[5,6,7].filter(id=>firstOk(id)).length}문항만 첫 시도에 맞혔어요. 이번에는 어떨 것 같아요?</span></div>`:'';
- return {full:`${S.example?`<div class="banner">예시 학생의 세트 A·B 응답으로 채웠어요. 여기서부터 직접 풀어 보세요.</div>`:''}<div class="eyebrow">세트 ${sc.set} 시작</div>${overNote}<h2>먼저, 예측해 봐요</h2><p class="lead">설명하는 글 ${n}을 읽고 글의 짜임을 찾는 문제예요. 지금 내 생각은 어때요?</p>
+ return {full:`${S.example?`<div class="banner">예시 학생의 세트 A·B 응답으로 채웠어요. 여기서부터 직접 풀어 보세요.</div>`:''}<div class="eyebrow">세트 ${sc.set} 시작</div>${overNote}<h2>먼저, 예측해 봐요</h2><p class="lead">설명하는 글 ${n}을 읽고, 설명하는 글의 구조를 찾는 문제예요. 지금 내 생각은 어때요?</p>
  <div class="conf">${c.map(([t,f],i)=>`<button class="opt ${S[key]===i?'sel':''}" data-conf="${i}" data-key="${key}"><span class="face" aria-hidden="true">${f}</span>${t}</button>`).join('')}</div>
- <div class="actions"><span class="counter">이 예측은 세트를 마친 뒤 다시 보여 줘요.</span><button class="btn" id="next" ${S[key]===null?'disabled':''}>${sc.set==="B"?5:8}번 문항 시작</button></div>`}}
+ <div class="actions"><span class="counter">이 예측은 세트를 마친 뒤 다시 보여 줄 거예요.</span><button class="btn" id="next" ${S[key]===null?'disabled':''}>${sc.set==="B"?5:8}번 문항 시작</button></div>`}}
 
 function rCount(sc){const it=ITEMS[sc.id],r=R(sc.id);const done=r.count!==null;const c=it.count;
  return {lkey:"p"+sc.id,left:passageHTML(sc.id,false),right:`<div class="adapt"><b>나에게 맞춘 도움</b><span>앞에서 글이 몇 가지를 설명하는지 헷갈린 적이 있어서, 한 번 더 확인하고 넘어가요.</span></div>${stemHTML("?",c.q,"9번 문항을 풀기 전에 확인하는 질문이에요.")}
  <div class="opts">${c.opts.map((o,j)=>{let cl='';if(done){if(o.k===c.ans)cl='right';else if(r.count===o.k)cl='wrong'}return `<button class="opt ${cl}" data-count="${o.k}" ${done?'disabled':''}><span class="n">${NUM[j]}</span><span>${o.t}</span></button>`}).join('')}</div>
  ${done?`<div class="fb ${r.count===c.ans?'good':'warn'}"><b>${r.count===c.ans?'맞아요.':'다시 볼까요?'}</b>‘옛날’과 ‘오늘날’, 두 가지 빨래를 설명하는 글이에요. 이 점을 기억하고 다음 문항을 풀어 봐요.</div>`:''}
- <div class="actions"><span class="counter">이 질문은 진단에 넣지 않아요.</span><button class="btn" id="next" ${done?'':'disabled'}>${nextLabel()}</button></div>`}}
+ <div class="actions"><span class="counter">이 질문은 진단에 사용하지 않아요.</span><button class="btn" id="next" ${done?'':'disabled'}>${nextLabel()}</button></div>`}}
 
 function rSolve(sc){
  const id=sc.id,it=ITEMS[id],r=R(id);const opts=it.opts||OPTS;const last=r.tries.at(-1);const solved=last===it.ans;const locked=solved||r.tries.length>=2;
@@ -354,13 +501,13 @@ function rEvid(sc){
   <div class="actions"><button class="btn ghost" id="undoSkip">그래도 확인할래요</button><button class="btn" id="next">${nl}</button></div>`};
  const needSwap=id===8&&S.rules&&S.rules.a4;const swapDone=r.swap!==null;
  const swap=needSwap&&enough?`<div class="fb info"><b>하나 더 따져 봐요.</b><span class="counter">앞에서 ‘첫째·둘째’ 같은 말을 보고 순서 글로 고른 적이 있어서 넣은 질문이에요.</span><br>${it.swap.q}
-  <div class="two" style="margin-top:10px">${[["yes","네, 맞아요"],["no","아니요, 틀려져요"]].map(([k,t])=>{let c='';if(swapDone){if(k===it.swap.ans)c='right';else if(r.swap===k)c='wrong'}return `<button class="opt ${c}" data-swap="${k}" ${swapDone?'disabled':''}>${t}</button>`}).join('')}</div>
+  <div class="two" style="margin-top:10px">${[["yes","네, 맞아요"],["no","아니요, 달라져요"]].map(([k,t])=>{let c='';if(swapDone){if(k===it.swap.ans)c='right';else if(r.swap===k)c='wrong'}return `<button class="opt ${c}" data-swap="${k}" ${swapDone?'disabled':''}>${t}</button>`}).join('')}</div>
   ${swapDone?`<div class="hintbox">${r.swap===it.swap.ans?it.swap.ok:it.swap.no}</div>`:''}</div>`:'';
  const ready=enough&&(!needSwap||swapDone);
  return {lkey:"p"+id,left:passageHTML(id,true),right:`${stemHTML(id,`왼쪽 글에서 ${it.sigHint}을 찾아 누르세요.`,`${it.need}개 이상${it.needKinds?' (두 종류 모두)':''} 찾으면 다음으로 갈 수 있어요.`)}
- ${r.misses?`<div class="fb warn"><b>표시된 말은 신호어가 아니에요.</b>글의 짜임을 알려 주는 말을 찾아요.</div>`:''}
+ ${r.misses?`<div class="fb warn"><b>표시된 말은 이어 주는 말이 아니에요.</b>글의 짜임을 알려 주는 말을 찾아요.</div>`:''}
  ${enough?`<div class="fb good"><b>찾은 말: ${[...r.hits].join(', ')}</b>${it.sigExplain}</div>`:''}${swap}
- <div class="actions"><span class="counter">찾은 신호어 ${n}/${it.sigTotal}${r.misses?` · 다른 말 ${r.misses}번`:''}</span><button class="btn" id="next" ${ready?'':'disabled'}>${nl}</button></div>`}}
+ <div class="actions"><span class="counter">찾은 이어 주는 말 ${n}/${it.sigTotal}${r.misses?` · 다른 말 ${r.misses}번`:''}</span><button class="btn" id="next" ${ready?'':'disabled'}>${nl}</button></div>`}}
 
 function rOrg(sc){
  const id=sc.id,it=ITEMS[id],st=R(id);const nl=nextLabel();
@@ -386,17 +533,17 @@ function rOrg(sc){
 
 function predMsg(pred,ok,n){
  if(pred===0&&ok===n)return"예측과 결과가 맞았어요. 내 판단을 믿어도 좋아요.";
- if(pred===0)return`자신 있었지만 ${n-ok}문항은 한 번 더 생각해야 했어요. 고르기 전에 신호어부터 찾아보면 좋겠어요.`;
+ if(pred===0)return`자신 있었지만 ${n-ok}문항은 한 번 더 생각해야 했어요. 고르기 전에 이어 주는 말부터 찾아보면 좋겠어요.`;
  if(ok===n)return"헷갈린다고 했지만 모두 첫 시도에 맞혔어요. 생각보다 잘 알고 있었네요.";
  return`헷갈린다고 예측했고, 실제로 ${n-ok}문항에서 다시 생각했어요. 내 상태를 잘 알고 있었어요.`}
 const CONF=["자신 있어요","조금 헷갈려요","잘 모르겠어요"];
 function rReflectB(){const ids=[5,6,7];const ok=ids.filter(id=>firstOk(id)).length;
- return {full:`<div class="eyebrow">세트 B 끝</div><h2>세트 B를 돌아봐요</h2><p class="lead">점수가 아니라 내가 지나온 과정을 보는 화면이에요.</p>
+ return {full:`<div class="eyebrow">세트 B 끝</div><h2>세트 B를 돌아봐요</h2>
  <div class="mirror"><div><small>처음 예측</small><strong>${CONF[S.predB]??'—'}</strong></div><div><small>첫 시도에 맞힌 문항</small><strong>${ok} / 3</strong></div></div>
  <div class="tbl"><table><thead><tr><th>문항</th><th>구조</th><th>첫 시도</th><th>근거</th></tr></thead><tbody>
  ${ids.map(id=>{const it=ITEMS[id],r=R(id);const o=firstOk(id);return `<tr><td>${id}. ${it.title}</td><td>${NAME[it.ans]}</td><td><span class="pill ${o?'g':'w'}">${o?'맞음':'다시 생각함'}</span></td><td>${r.hits.size}개${r.misses?` · 다른 말 ${r.misses}`:''}</td></tr>`}).join('')}
  </tbody></table></div><div class="final">${predMsg(S.predB,ok,3)}</div>
- <div class="actions"><span class="counter">이제 단원 마무리 차시라고 생각하고 세트 C로 넘어가요.</span><button class="btn" id="next">세트 C로</button></div>`}}
+ <div class="actions"><span class="counter">이제 세트 C로 넘어가요.</span><button class="btn" id="next">세트 C로</button></div>`}}
 
 /* ═════════ 쓰기 화면 ═════════ */
 function wTopicCard(){return `<div class="passage-head">쓰기 과제</div><div class="passage"><div class="ttl">연필과 볼펜</div><p>${W_TOPIC}</p></div>
@@ -440,7 +587,7 @@ function rWBlank(){const W=S.W;const used=Object.values(W.blanks).filter(Boolean
  const wrongFb=ck&&!ok?Object.keys(ck).filter(b=>!ck[b]&&W.blanks[b]).map(b=>W_CHIP_FB[W.blanks[b]]):[];
  return {lkey:"wb",left:`<div class="passage-head">이어 주는 말 · 끌어서 빈칸에 놓으세요</div><div class="chips" data-drop="chiptray:">${W_CHIPS.map(w=>`<span class="wchip ${W.sel===w?'sel':''}" data-drag="chip:${w}" tabindex="0" role="button">${w}</span>`).join('')}</div>
  <p class="counter">같은 말을 여러 번 써도 돼요. 빈칸의 말을 누르거나 이곳으로 끌어 오면 지워져요.</p>
- <div class="fb info"><b>떠올려 봐요</b>같은 점을 말할 때와 다른 점을 말할 때 쓰는 말이 달라요. 읽기에서 찾았던 신호어를 떠올려 보세요.</div>`,
+ <div class="fb info"><b>떠올려 봐요</b>같은 점을 말할 때와 다른 점을 말할 때 쓰는 말이 달라요. 읽기에서 찾았던 이어 주는 말을 떠올려 보세요.</div>`,
  right:`<div class="eyebrow">쓰기 ③ 이어 주는 말</div>${stemHTML("W3","빈칸에 알맞은 이어 주는 말을 넣으세요.","같은 점인지 다른 점인지 생각하고 고르세요.")}
  <div class="essay"><p>${s("same1")} ${s("same2")}</p><p>${s("aP")} ${s("aB")}</p><p>${s("bP")} ${s("bB")}</p></div>
  ${ok?`<div class="fb good"><b>알맞게 넣었어요.</b>‘둘 다’로 같은 점을, ‘반면에·그러나’로 다른 점을 이었어요.</div>`:''}
@@ -456,9 +603,9 @@ let rec=null;let recOn=false;
 const MIC_SVG='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 function rTalk(){const T=S.T;const n=T.turns.filter(t=>t.role==="me").length;const full=n>=T_MAX;
  const msgs=[{role:"ai",text:T_GREET},...T.turns];const avail=AI_ON;
- return {lkey:"talk",left:`<div class="passage-head">내가 쓴 글 · 보면서 말해도 돼요</div><div class="passage">${essayHTML(false)}</div>`,
+ return {lkey:"talk",left:`<div class="passage-head">내가 쓴 글이에요. 보면서 말해도 돼요</div><div class="passage">${essayHTML(false)}</div>`,
  right:`<div class="eyebrow">말하기</div>${stemHTML("S","궁금이에게 연필과 볼펜이 어떻게 같고 다른지 말로 설명해 주세요.",`마이크를 누르고 말하면 글자로 바뀌어요. 확인한 뒤 보내기를 누르세요. ${T_MAX}번 말하면 끝나요.`)}
- ${avail?'':`<div class="fb warn"><b>이 화면에서는 AI 친구가 대답할 수 없어요.</b>지금은 말한 내용만 기록돼요.</div>`}
+ ${avail?'':`<div class="fb warn"><b>이 화면에서는 궁금이가 대답할 수 없어요.</b>지금은 말한 내용만 기록돼요.</div>`}
  <div class="chat" id="chat">${msgs.map(m=>`<div class="msg ${m.role==='me'?'me':'ai'} ${m.thinking?'thinking':''}"><span class="who">${m.role==='me'?'나':'궁금이'}</span>${esc(m.text)}</div>`).join('')}</div>
  ${T.err?`<div class="fb warn"><b>${T.err}</b></div>`:''}
  ${full?`<div class="fb info"><b>세 번 모두 말했어요.</b>${T.evalRes?'말하기 결과를 정리했어요. 돌아보기에서 확인해요.':T.evalBusy?'말한 내용을 정리하는 중이에요…':'아래 버튼을 누르면 말한 내용을 정리해요.'}</div>`:`
@@ -492,7 +639,7 @@ async function sendTalk(){const T=S.T;const text=T.draft.trim();if(!text||T.busy
  try{const res=await server("talkReply",{code:SES.code,sid:SES.sid,essay:essayText(),turns});
   if(res&&res.ok){bubble.text=res.text;bubble.thinking=false}
   else{drop();const code=res&&res.code;if(res&&res.detail)console.warn("talkReply",code,res.detail);
-   if(code==="off"){AI_ON=false;T.err="AI 친구를 쓸 수 없어서, 말한 내용만 기록해요."}
+   if(code==="off"){AI_ON=false;T.err="궁금이가 대답할 수 없어서, 말한 내용만 기록해요."}
    else if(code==="rate_limited")T.err="지금은 대답이 너무 많이 몰렸어요. 잠시 뒤에 다시 보내 주세요.";
    else T.err="궁금이가 대답하지 못했어요. 다음 말을 보내 볼까요?"}}
  catch(e){console.warn("talkReply",e);drop();T.err="궁금이가 대답하지 못했어요. 다음 말을 보내 볼까요?"}
@@ -522,7 +669,7 @@ function rFinal(){
  const confused=[0,1,2,3].filter(k=>state(k)==="confused");const act=confused.length?ATTR[confused[0]].act:null;
  const W=S.W,T=S.T,ev=T.evalRes;const nTalk=T.turns.filter(t=>t.role==="me").length;const wDone=W.bChecked&&Object.values(W.bChecked).every(Boolean);
  return {full:`${saveBar()}${S.example?`<div class="banner">예시 학생의 응답이 섞인 결과예요. 실제 학생 데이터가 아닙니다.</div>`:''}
- <div class="eyebrow">돌아보기</div><h2>설명하는 글, 나는 이만큼 해냈어요</h2><p class="lead">읽고, 쓰고, 말한 과정을 모아 본 결과예요. 점수는 보여 주지 않아요.</p>
+ <div class="eyebrow">돌아보기</div><h2>설명하는 글, 나는 이만큼 해냈어요</h2><p class="lead">읽고, 쓰고, 말한 과정을 모아 본 결과예요.</p>
  <div class="rsec"><h3>읽기</h3><span>9문항으로 살펴본 네 가지 힘</span></div>
  <div class="mirror"><div><small>세트 C 처음 예측</small><strong>${S.predC!==null?CONF[S.predC]:'—'}</strong></div><div><small>세트 C 첫 시도에 맞힌 문항</small><strong>${ok} / 2</strong></div></div>
  <div class="attrs">${groups.map(([s,t])=>{const ks=[0,1,2,3].filter(k=>state(k)===s);if(!ks.length)return'';
@@ -534,11 +681,11 @@ function rFinal(){
  <div class="rsec"><h3>말하기</h3><span>궁금이에게 설명하기</span></div>
  ${nTalk?`<dl class="kv"><dt>말한 횟수</dt><dd>${nTalk}번</dd>${ev?`<dt>같은 점</dt><dd>${ev.same?'말했어요':'아직 말하지 않았어요'}</dd><dt>다른 점</dt><dd>${ev.diff?'말했어요':'아직 말하지 않았어요'}</dd><dt>쓴 견주는 말</dt><dd>${ev.signals.length?ev.signals.map(esc).join(', '):'아직 없어요'}</dd>${ev.praise?`<dt>잘한 점</dt><dd>${esc(ev.praise)}</dd>`:''}${ev.next?`<dt>다음에</dt><dd>${esc(ev.next)}</dd>`:''}`:''}</dl>`:'<p class="counter">말하기를 아직 하지 않았어요.</p>'}
  <div class="rsec"><h3>다음에 해 볼 것 하나</h3></div>
- <div class="next">${act||'지금처럼 신호어를 먼저 찾고, 같은 점과 다른 점을 나누어 말하는 습관을 이어 가요.'}</div>
+ <div class="next">${act||'지금처럼 이어 주는 말을 먼저 찾고, 같은 점과 다른 점을 나누어 말하는 습관을 이어 가요.'}</div>
  <p class="lead" style="margin-bottom:8px">이 결과가 내가 생각한 나와 비슷한가요?</p>
  <div class="conf">${["비슷해요","조금 달라요","많이 달라요"].map((t,i)=>`<button class="opt ${S.agree===i?'sel':''}" data-agree="${i}">${t}</button>`).join('')}</div>
  ${S.agree!==null?`<div class="fb good"><b>기록했어요.</b>${S.agree===0?'내 판단과 결과가 맞아 들어갔어요.':'다르게 느낀 점은 선생님과 이야기해 보면 좋아요. 다음 세트를 풀면 결과가 더 정확해져요.'}</div>`:''}
- <div class="actions"><button class="btn ghost" id="teacher">${S.teacher?'교사·설계자 보기 닫기':'교사·설계자 보기'}</button><button class="btn ghost" id="reset">처음부터 다시</button></div>${S.teacher?teacherView(d):''}`}}
+ <div class="actions">${SES.test?`<button class="btn ghost" id="teacher">${S.teacher?'교사·설계자 보기 닫기':'교사·설계자 보기'}</button>`:'<span></span>'}<button class="btn ghost" id="reset">처음부터 다시</button></div>${S.teacher&&SES.test?teacherView(d):''}`}}
 
 function teacherView(d){
  const prof=a=>a.map((v,k)=>`${ATTR[k].code} ${v}`).join(' · ');
@@ -557,11 +704,20 @@ function teacherView(d){
  <p class="counter">쓰기·말하기 기록은 Q행렬 진단에 넣지 않았어요. 학급 분포는 여러 학생의 응답이 모여야 보여요.</p></div>`}
 
 /* ═════════ 설계 노트 ═════════ */
+// 화면마다 어떤 평가 목적(진단·형성·총괄)을 맡는지 설계 노트 맨 위에 보여 준다.
+function purposeOf(sc){
+ if(sc.k==="solve")return sc.id===9?"총괄 + 진단: 단원 마무리의 통합 문항. 첫 시도는 진단에도 씀":sc.id===8?"진단: 표면 단서(‘먼저’)와 구조 판단을 가르는 속성 변별. 재시도는 형성":"진단 + 형성: 첫 시도와 고른 오답은 진단, 피드백 뒤 재시도는 형성";
+ if(sc.k==="pred")return sc.set==="C"?"형성: 중간 진단 결과를 세트 C의 도움으로 바꿈(진단의 형성적 사용)":"형성: 학생이 자기 상태를 먼저 판단해 보는 자기 평가";
+ return {single:"진단: 틀리면 원인이 속성 하나로 좁혀지는 문항",trans:"진단: 세트 A는 점수로 쓰지 않고 진단 자료로만 씀",count:"형성: 진단 결과로 들어간 도움. 진단 점수에는 넣지 않음",
+  evid:"형성: 판단의 근거를 지문에서 확인",org:"형성: 찾은 구조로 내용을 요약할 수 있는지 그 자리에서 확인",reflectB:"형성 + 진단: 세트 B를 돌아보고, 1~7번 중간 진단으로 세트 C를 조정",
+  wFrame:"총괄: 읽기에서 배운 구조를 쓰기로 옮길 수 있는지 봄. 단계마다 확인(형성적 피드백)이 붙음",wPlace:"총괄: 구조에 맞는 글 배열. 확인하기로 고칠 수 있음(형성적 피드백)",
+  wBlank:"총괄: 견주는 말(A2)을 직접 골라 씀. 확인하기로 고칠 수 있음(형성적 피드백)",wDone:"총괄: 완성한 글이 단원 결과물이자 말하기의 발판",
+  talk:"총괄: 단원 목표를 말하기로 표현할 수 있는지 봄",final:"총괄 + 진단: 단원 도달 요약과 속성별 진단 결과. 성적은 내지 않음"}[sc.k]||null}
 function renderNote(){
  const sc=cur();let h,t,p,d=[];const it=sc.id?ITEMS[sc.id]:null;
- if(sc.k==="intro"){h="전체";t="읽기 → 쓰기 → 말하기";p="읽기 9문항으로 구조 파악 속성을 진단하고, 같은 단원 목표를 쓰기(문장 배열)와 말하기(AI 친구에게 설명)로 이어 갑니다.";d=[["진단 방식","읽기만 Q행렬 비모수 분류. 쓰기·말하기는 과정 기록으로 돌려줌"],["화면","좌측 지문 고정, 우측 문항. 좁은 화면에서는 위아래로 쌓임"]]}
+ if(sc.k==="intro"){h="전체";t="한 단원 안의 진단 → 형성 → 총괄";p="‘설명하는 글의 구조’ 한 단원을 평가 목적에 따라 나누었습니다. 세트 A로 하위 능력을 진단하고, 세트 B에서 피드백과 함께 형성평가를 하며, 단원 마무리(세트 C·쓰기·말하기)에서 단원 도달 정도를 총괄합니다. 목적마다 문항의 모양이 다릅니다.";d=[["진단","세트 A 단일 속성 문항 + 5~9번 첫 시도. Q행렬 비모수 분류로 속성 4개의 숙달 여부를 봄"],["형성","오답별 피드백·재시도, 근거 찾기, 정리 틀, 확신도 예측과 돌아보기, 중간 진단에 따른 세트 C 조정"],["총괄","9번 통합 문항, 쓰기·말하기, 최종 돌아보기. 단원 도달을 요약하되 성적은 내지 않음"],["화면","좌측 지문 고정, 우측 문항. 좁은 화면에서는 위아래로 쌓임"]]}
  else if(sc.k==="single"){h=`읽기 · 세트 A · ${sc.id}번`;const a=Q[sc.id].indexOf(1);t=`단일 속성: ${ATTR[a].code}`;
-  p={1:"신호어를 모두 뺀 글로 대상 수만 묻습니다. ‘바다’를 대상으로 세는 오답을 넣었습니다.",2:"대상 수는 문장에서 이미 드러나게 하고, 견주는 말만 판단하게 했습니다.",3:"구조 이름은 묻지 않고 차례 말만 고르게 했습니다. 정답 4개만 빠짐없이 골라야 맞음으로 칩니다.",4:"신호어와 대상 수 단서를 모두 뺀 번호 목록으로, 순서를 바꿔도 되는지만 판단하게 했습니다."}[sc.id];
+  p={1:"이어 주는 말을 모두 뺀 글로 대상 수만 묻습니다. ‘바다’를 대상으로 세는 오답을 넣었습니다.",2:"대상 수는 문장에서 이미 드러나게 하고, 견주는 말만 판단하게 했습니다.",3:"구조 이름은 묻지 않고 차례 말만 고르게 했습니다. 정답 4개만 빠짐없이 골라야 맞음으로 칩니다.",4:"이어 주는 말과 대상 수 단서를 모두 뺀 번호 목록으로, 순서를 바꿔도 되는지만 판단하게 했습니다."}[sc.id];
   d=[["Q행렬 행",Q[sc.id].join(' ')],["운영","예측·돌아보기 없이 정오만 바로 알림"]]}
  else if(sc.k==="trans"){h="읽기 · 세트 A → B";t="응답은 진단으로 쌓인다";p="세트 A 결과는 학생에게 정오만 보여 주고, 진단에는 세트 B·C와 함께 씁니다."}
  else if(sc.k==="pred"){h=`읽기 · 세트 ${sc.set} 시작`;t="확신도 예측";p="세트 앞에서 한 번 받고, 세트를 마친 뒤 첫 시도 결과와 맞대어 보여 줍니다.";
@@ -571,18 +727,19 @@ function renderNote(){
   p={5:"오답 ②③④는 각각 M5, M1, M2를 겨냥합니다.",6:"③ 열거 오답은 A4 오류, ① 비교·대조 오답은 A1 오류로 기록합니다.",7:"② 순서 오답은 서수어를 보고 순서로 읽는 M3입니다.",8:"6번과 Q행렬 행이 같지만 정답 구조가 반대입니다. 차례 말만 보고 순서로 고르는 학생을 걸러 냅니다.",9:"비교·대조와 순서를 함께 판단해야 합니다. 선택지를 정리 틀 그림으로 바꿨습니다."}[sc.id];
   d=[["Q행렬 행",Q[sc.id].join(' ')],["진단에 쓰는 값","첫 시도의 정오 + 고른 오답의 코드"]]}
  else if(sc.k==="evid"){h=`읽기 · 세트 ${it.set} · ${sc.id}번 근거`;t=evidOptional(sc.id)?"점차 줄이기: 근거 찾기 선택":"근거 표시";
-  p=sc.id===8&&S.rules&&S.rules.a4?"A4 미숙달 신호가 있어 ‘순서를 바꿔 보기’ 과업이 추가됐습니다.":sc.id===9?"견주는 말과 차례 말을 둘 다 찾아야 넘어갈 수 있습니다.":"구조를 판단한 근거를 왼쪽 지문에서 직접 찾게 합니다. 신호어가 아닌 말을 누르면 기록됩니다.";
-  d=[["AaL 기능","우연히 맞힌 정답을 학생 스스로 걸러 냄"],["진단 반영","근거 찾기는 진단 점수에 넣지 않고 적응 규칙에만 씀"]]}
+  p=sc.id===8&&S.rules&&S.rules.a4?"A4 미숙달 신호가 있어 ‘순서를 바꿔 보기’ 과업이 추가됐습니다.":sc.id===9?"견주는 말과 차례 말을 둘 다 찾아야 넘어갈 수 있습니다.":"구조를 판단한 근거를 왼쪽 지문에서 직접 찾게 합니다. 이어 주는 말이 아닌 말을 누르면 기록됩니다.";
+  d=[["형성 기능","우연히 맞힌 정답을 학생 스스로 걸러 냄"],["진단 반영","근거 찾기는 진단 점수에 넣지 않고 적응 규칙에만 씀"]]}
  else if(sc.k==="org"){h=`읽기 · 세트 B · ${sc.id}번 정리`;t=it.organize==="cmp"?"정리 틀: 같은 점/다른 점 표":"정리 틀: 차례 칸";p="구조를 고르는 것에서 그 구조로 요약하는 것으로 넘어가는지 확인합니다.";d=[["성취기준","[6국02-02] 글의 구조를 고려해 내용 요약"]]}
  else if(sc.k==="reflectB"){h="읽기 · 세트 B 끝";t="세트 단위 돌아보기";p="예측과 첫 시도 결과를 나란히 보여 줍니다. 이 시점의 응답(1~7번)으로 중간 진단을 해 세트 C의 비계를 정합니다."}
  else if(sc.k==="wFrame"){h="쓰기 ①";t="읽기에서 쓰기로: 틀 고르기";p="읽기에서 글의 짜임을 ‘찾던’ 학생이 이번에는 쓸 글의 짜임을 ‘고릅니다’. 이해에서 표현으로 옮겨 가는지 봅니다.";d=[["연계 속성","A1 대상 수 파악"],["선택지","읽기 9번과 같은 정리 틀 그림을 재사용"]]}
  else if(sc.k==="wPlace"){h="쓰기 ②";t="문장 생성 대신 문장 배열";p="초등 학생에게 문장을 직접 쓰게 하면 쓰기 부담이 구조 판단을 가립니다. 문장은 주고, 글의 틀에 맞게 배열하는 판단만 보게 했습니다.";d=[["방해 문장","순서 글 문장 1개(‘먼저 연필깎이에…’)로 글의 통일성 판단을 봄"],["다른 점 칸","같은 기준끼리 한 줄에 놓게 해 비교의 짝을 의식하게 함"],["조작","끌어다 놓기와 누르고 놓기를 모두 지원(터치·마우스·키보드)"]]}
  else if(sc.k==="wBlank"){h="쓰기 ③";t="이어 주는 말 넣기";p="읽기에서 찾던 견주는 말(A2)을 이번에는 직접 골라 넣습니다. ‘먼저’, ‘그래서’는 다른 구조의 말로 방해 선택지 역할을 합니다.";d=[["정답 허용","다른 점 빈칸은 ‘반면에’와 ‘그러나’ 모두 정답"]]}
  else if(sc.k==="wDone"){h="쓰기 ④";t="완성한 글 보여 주기";p="학생이 만든 글을 한 편으로 이어 보여 줍니다. 이 글이 말하기의 발판이 됩니다."}
- else if(sc.k==="talk"){h="말하기";t="AI 친구에게 말로 설명하기";p="학생이 말하면 글자로 바뀌고, 확인한 뒤 보냅니다. AI 친구 ‘궁금이’는 정답을 말하지 않고 같은 점·다른 점을 나누어 말하도록 되묻습니다.";
+ else if(sc.k==="talk"){h="말하기";t="궁금이에게 말로 설명하기";p="학생이 말하면 글자로 바뀌고, 확인한 뒤 보냅니다. 궁금이는 정답을 말하지 않고 같은 점·다른 점을 나누어 말하도록 되묻습니다.";
   d=[["음성 입력","브라우저 음성 인식을 먼저 시도하고, 막혀 있으면 태블릿 키보드의 음성 입력을 안내"],["AI 응답","서버의 callLLM()으로 부름(시연: Gemini 무료 등급). AI_PROVIDER=off이면 대답 없이 기록만 함"],["판정","3번 말한 뒤 AI가 같은 점·다른 점·견주는 말 사용을 판정. AI를 못 쓰면 낱말 찾기로 대신함"],["주의","판정은 시안이며 검증되지 않음"]]}
- else {h="돌아보기";t="세 영역을 한 화면에";p="읽기는 Q행렬 진단으로, 쓰기·말하기는 과정 기록으로 돌려줍니다. 다음 행동은 하나만 보여 줍니다.";
-  d=[["잘 보여요","숙달로 분류, 판단 보류 아님"],["아직 헷갈려요","미숙달로 분류"],["더 풀어 봐야 알아요","같은 거리 조합끼리 갈리는 속성, 또는 측정 3회 미만"],["자기 평가","진단과 학생 자기 인식의 일치를 묻는 것도 AaL의 일부"]]}
+ else {h="돌아보기";t="단원 총괄: 세 영역을 한 화면에";p="단원 마무리의 총괄 보고입니다. 총점 대신 읽기는 Q행렬 진단 결과(속성별 상태)로, 쓰기·말하기는 과정 기록으로 돌려줍니다. 다음 행동은 하나만 보여 줍니다.";
+  d=[["잘 보여요","숙달로 분류, 판단 보류 아님"],["아직 헷갈려요","미숙달로 분류"],["더 풀어 봐야 알아요","같은 거리 조합끼리 갈리는 속성, 또는 측정 3회 미만"],["자기 평가","진단 결과와 학생의 자기 인식이 맞는지 물음. 결과를 다음 학습으로 잇는 형성적 장치"]]}
+ const pu=purposeOf(sc);if(pu)d.unshift(["평가 목적",pu]);
  const dr=$('#drawer');dr.className="drawer"+(S.notes?" open":"");
  dr.innerHTML=`<button class="x" id="noteX" aria-label="설계 노트 닫기">×</button><h4>설계 노트 · ${h}</h4><div class="t">${t}</div><p>${p}</p><dl>${d.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
  $('#noteX').onclick=()=>{S.notes=false;renderNote();renderTop()}}
@@ -591,13 +748,13 @@ function renderNote(){
 const sg=(id,ch,ok)=>{R(id).choice=ch;R(id).first=!!ok};
 const tr=(id,t,hits)=>{R(id).tries=t;R(id).hits=new Set(hits)};
 const DEMO=[
- {name:"‘첫째·둘째’를 순서로 읽는 학생",what:"8번 근거 찾기에 ‘순서 바꿔 보기’ 질문이 붙어요",
+ {name:"‘첫째·둘째’를 순서로 읽음",what:"C8에 ‘순서 바꿔 보기’ 질문이 붙음",
   fill(){sg(1,"b",1);sg(2,"c",1);R(3).multi=new Set(ITEMS[3].ans);R(3).first=true;sg(4,"b",0);S.predB=0;tr(5,["cmp"],["모두","둘 다","그러나"]);tr(6,["seq"],["먼저","다음으로","그런 다음","마지막으로"]);tr(7,["seq","list"],["첫째","둘째","셋째"])}},
- {name:"대상이 몇 가지인지 헷갈리는 학생",what:"9번 앞에 ‘대상 세기’ 화면이 하나 더 들어가요",
+ {name:"대상이 몇 가지인지 헷갈림",what:"C9 앞에 ‘대상 세기’ 화면이 하나 더 들어감",
   fill(){sg(1,"c",0);sg(2,"c",1);R(3).multi=new Set(ITEMS[3].ans);R(3).first=true;sg(4,"a",1);S.predB=1;tr(5,["list","cmp"],["모두","그러나","반면에"]);tr(6,["seq"],["먼저","다음으로","이어서","마지막으로"]);tr(7,["list"],["첫째","둘째","셋째"])}},
- {name:"모두 잘 해낸 학생",what:"8·9번 근거 찾기를 할지 학생이 골라요",
+ {name:"모두 잘 해낸 학생",what:"C8·9번 근거 찾기 선택 제공",
   fill(){sg(1,"b",1);sg(2,"c",1);R(3).multi=new Set(ITEMS[3].ans);R(3).first=true;sg(4,"a",1);S.predB=0;tr(5,["cmp"],["모두","둘 다","그러나"]);tr(6,["seq"],["먼저","다음으로","그런 다음","마지막으로"]);tr(7,["list"],["첫째","둘째","셋째"])}},
- {name:"자신 있었지만 많이 틀린 학생",what:"세트 C 예측 전에 지난 예측과 결과를 먼저 보여 줘요",
+ {name:"자신 있었지만 많이 틀린 학생",what:"C 예측 전 지난 예측과 결과를 먼저 보여 줌",
   fill(){sg(1,"b",1);sg(2,"c",1);R(3).multi=new Set(ITEMS[3].ans);R(3).first=true;sg(4,"a",1);S.predB=0;tr(5,["cause","cmp"],["모두","둘 다","그러나"]);tr(6,["cause","seq"],["먼저","다음으로","그런 다음","마지막으로"]);tr(7,["list"],["첫째","둘째","셋째"])}}];
 function startDemo(i){newRun();S.example=true;DEMO[i].fill();S.pos=screens().findIndex(s=>s.k==='pred'&&s.set==='C');render()}
 function jumpWrite(){newRun();S.example=true;DEMO[0].fill();computeRules();S.predC=0;tr(8,["seq","list"],["먼저","또한","마지막으로"]);R(8).swap="yes";tr(9,["seq2"],["모두","그러나","먼저","다음으로"]);S.pos=screens().findIndex(s=>s.k==='wFrame');render()}
@@ -638,6 +795,8 @@ function go(){S.pos++;S.W.sel=null;render()}
 function bind(){
  const sc=cur();const r=sc.id?R(sc.id):null;const m=$('#main');const q=s=>m.querySelectorAll(s);const one=s=>m.querySelector(s);
  const nx=one('#next');if(nx)nx.onclick=go;
+ const orp=one('#openReport');if(orp)orp.onclick=openReport;
+ const pv=one('#pvToggle');if(pv)pv.onclick=()=>{PREVIEW_OPEN=!PREVIEW_OPEN;render()};
  q('[data-demo]').forEach(b=>b.onclick=()=>startDemo(+b.dataset.demo));
  const jw=one('#jumpW');if(jw)jw.onclick=jumpWrite;
  q('[data-pick1]').forEach(b=>b.onclick=()=>{r.choice=b.dataset.pick1;render()});
