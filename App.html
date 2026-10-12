@@ -215,7 +215,7 @@ function renderTop(){
   sub=`<span>쓰기 · 연필과 볼펜</span><div class="stages">${st.map(([k,t])=>`<span class="stage ${k===sc.k?'on':''}">${t}</span>`).join('')}</div>`}
  else if(sec==="talk"){const n=S.T.turns.filter(t=>t.role==="me").length;sub=`<span>말하기 · 궁금이에게 설명하기</span><div class="turns">${Array.from({length:T_MAX},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}<span>${n}/${T_MAX}번 말함</span></div>`}
  const pct=Math.round(S.pos/(all.length-1)*100);
- $('#top').innerHTML=`<div class="top-in"><span class="brand">설명하는 글의 구조 파악하기</span><div class="tabs">${tabs}</div>${CFG.showNotes?`<button class="notebtn" id="noteBtn" aria-pressed="${S.notes}">설계 노트</button>`:''}</div>${sub?`<div class="sub">${sub}</div>`:''}<div class="bar"><i style="width:${pct}%"></i></div>`;
+ $('#top').innerHTML=`<div class="top-in"><span class="brand">설명하는 글의 구조 파악하기</span><div class="tabs">${tabs}</div>${CFG.showNotes&&SES.test?`<button class="notebtn" id="noteBtn" aria-pressed="${S.notes}">설계 노트</button>`:''}</div>${sub?`<div class="sub">${sub}</div>`:''}<div class="bar"><i style="width:${pct}%"></i></div>`;
  const nb=$('#noteBtn');if(nb)nb.onclick=()=>{S.notes=!S.notes;renderNote();renderTop()}}
 
 function layout(r){
@@ -227,6 +227,7 @@ function layout(r){
 let lastPos=-1;
 function render(){
  if(!SES.code){renderCode();return}
+ if(REPORT.open){renderReport();return}
  const sc=cur();const fn={intro:rIntro,single:rSingle,trans:rTrans,pred:rPred,solve:rSolve,evid:rEvid,org:rOrg,count:rCount,reflectB:rReflectB,wFrame:rWFrame,wPlace:rWPlace,wBlank:rWBlank,wDone:rWDone,talk:rTalk,final:rFinal}[sc.k];
  const entering=lastPos!==S.pos;
  if(entering){$('#main').dataset.lkey="";clkScreen(sc);if(sc.k==="final"&&!SES.finishedAt){SES.finishedAt=new Date().toISOString();SES.save="saving"}}
@@ -239,9 +240,9 @@ function render(){
 const CODE_UI={val:"",busy:false,err:""};
 function renderCode(){
  $('#top').innerHTML=`<div class="top-in"><span class="brand">설명하는 글의 구조 파악하기</span></div><div class="bar"><i style="width:0%"></i></div>`;
- $('#main').innerHTML=`<div class="single"><div class="col"><div class="eyebrow">시작하기 전에</div><h2>참여 코드를 넣어 주세요</h2>
- <p class="lead">선생님께 받은 참여 코드를 넣으면 시작할 수 있어요.</p>
- <form class="codeform" id="codeForm"><input class="codein" id="codeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" aria-label="참여 코드" value="${esc(CODE_UI.val)}" ${CODE_UI.busy?'disabled':''}>
+ $('#main').innerHTML=`<div class="single"><div class="col"><div class="eyebrow">시작하기 전에</div><h2>참여 코드를 정해 주세요</h2>
+ <p class="lead">글자나 숫자 5개로 나만의 참여 코드를 정해 넣어 주세요. 내 기록은 이 코드로 저장돼요.</p>
+ <form class="codeform" id="codeForm"><input class="codein" id="codeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" aria-label="참여 코드" placeholder="예: AB123" value="${esc(CODE_UI.val)}" ${CODE_UI.busy?'disabled':''}>
  <button class="btn" ${CODE_UI.busy||!CODE_UI.val.trim()?'disabled':''}>${CODE_UI.busy?'확인하는 중…':'들어가기'}</button></form>
  ${CODE_UI.err?`<div class="fb warn"><b>${CODE_UI.err}</b></div>`:''}</div></div>`;
  $('#drawer').className="drawer";
@@ -251,7 +252,7 @@ function renderCode(){
 async function enterCode(){const v=CODE_UI.val.trim();if(!v||CODE_UI.busy)return;CODE_UI.busy=true;CODE_UI.err="";renderCode();
  try{const res=await server("checkCode",v);
   if(res&&res.ok){SES.code=res.code;SES.test=!!res.test;newRun();CODE_UI.busy=false;render();return}
-  CODE_UI.err=res&&res.reason==="used"?"이미 끝까지 마친 참여 코드예요. 새 코드를 받아 주세요.":"없는 참여 코드예요. 다시 확인해 주세요."}
+  CODE_UI.err="참여 코드는 글자나 숫자 5개로 정해 주세요."}
  catch(e){console.warn(e);CODE_UI.err="지금은 코드를 확인할 수 없어요. 잠시 뒤에 다시 해 주세요."}
  CODE_UI.busy=false;renderCode()}
 function newRun(){S=fresh();CLK.id=null;CLK.t0=null;lastPos=-1;startSession()}
@@ -292,6 +293,108 @@ function saveAll(stage){const p=payload(stage);const sid=SES.sid;
  saveChain=saveChain.then(()=>server("submitAll",p)).then(r=>{if(!r||!r.ok)throw new Error(r&&r.error||"save failed");if(stage==="final"&&sid===SES.sid){SES.save="saved";render()}})
   .catch(e=>{console.warn("저장 실패",stage,e);if(stage==="final"&&sid===SES.sid){SES.save="failed";render()}})}
 
+/* ═════════ 우리 반 리포트 (관리자 화면) ═════════ */
+// 관리자 코드로 들어왔을 때만 열린다. 서버의 classReport가 시트 기록을 그대로 주고, 집계는 여기서 한다.
+const REPORT={open:false,busy:false,err:"",data:null,withTest:false};
+function openReport(){REPORT.open=true;if(!REPORT.data)loadReport();else render()}
+function loadReport(){REPORT.busy=true;REPORT.err="";render();
+ server("classReport",{code:SES.code,includeTest:REPORT.withTest}).then(r=>{if(!r||!r.ok)throw new Error(r&&r.error||"failed");REPORT.data=r})
+  .catch(e=>{console.warn("리포트",e);REPORT.err="기록을 불러오지 못했어요. 잠시 뒤에 ‘새로 고침’을 눌러 주세요."})
+  .finally(()=>{REPORT.busy=false;if(REPORT.open)render()})}
+const isT=v=>v===true||String(v).toUpperCase()==="TRUE";
+const isF=v=>v===false||String(v).toUpperCase()==="FALSE";
+const num=v=>v===""||v===null||v===undefined||isNaN(+v)?null:+v;
+const pctOf=(a,b)=>b?Math.round(a/b*100)+"%":"—";
+const MIS_NAME={M1:"두 대상을 견준 글을 열거로 읽음",M2:"일부 까닭 문장에 끌려 인과로 봄",M3:"‘첫째·둘째’를 보고 순서로 고름",M4:"‘먼저·마지막으로’를 보고 순서로 고름",M5:"한 문장의 차례에 끌려 순서로 봄","A1 오류":"견줄 대상이 몇 가지인지 잘못 봄","A4 오류":"순서를 못 바꾸는 과정을 열거로 봄","A3 미반영":"두 과정의 차례를 함께 담지 못함"};
+const ST=[["good","●","잘 보여요"],["confused","◐","아직 헷갈려요"],["unsure","○","더 풀어 봐야 알아요"]];
+function reportStats(D){
+ const ss=D.sessions,fin=ss.filter(s=>s.stage==="final");
+ const bySid={};D.items.forEach(r=>{(bySid[r.sid]=bySid[r.sid]||{})[r.item]=r});
+ const state=(s,k)=>{const c=ATTR[k].code;if(String(s.amb||"").split(",").includes(c))return"unsure";const v=num(s[c]);return v===1?"good":v===0?"confused":"unsure"};
+ const base=fin.length?fin:ss;
+ const attrs=ATTR.map((a,k)=>{const c={good:0,confused:0,unsure:0};base.forEach(s=>c[state(s,k)]++);return {a,c}});
+ const firstOkOf=(s,id)=>{const r=(bySid[s.sid]||{})[id];return r?(isT(r.first_ok)?1:isF(r.first_ok)?0:null):null};
+ const items=Object.keys(ITEMS).map(Number).map(id=>{const rows=ss.map(s=>(bySid[s.sid]||{})[id]).filter(r=>r&&(isT(r.first_ok)||isF(r.first_ok)));
+  const mc={};rows.forEach(r=>{if(r.mis_code)mc[r.mis_code]=(mc[r.mis_code]||0)+1});
+  return {id,set:ITEMS[id].set,n:rows.length,ok:rows.filter(r=>isT(r.first_ok)).length,top:Object.entries(mc).sort((x,y)=>y[1]-x[1])[0]||null}});
+ const mis={};D.items.forEach(r=>{if(r.mis_code&&bySid[r.sid])mis[r.mis_code]=(mis[r.mis_code]||0)+1});
+ const rules=[["rule_a4","8번에 ‘순서 바꿔 보기’ 추가"],["rule_a1","9번 앞에 ‘대상 세기’ 추가"],["rule_all","근거 찾기를 학생이 고름"],["rule_over","예측 전 지난 결과 보여 줌"]]
+  .map(([k,t])=>({t,n:ss.filter(s=>isT(s[k])).length,of:ss.filter(s=>isT(s[k])||isF(s[k])).length}));
+ const calib=(key,ids)=>CONF.map((t,i)=>{const g=ss.filter(s=>num(s[key])===i);const sc=g.map(s=>ids.filter(id=>firstOkOf(s,id)===1).length);
+  return {t,n:g.length,avg:g.length?sc.reduce((a,b)=>a+b,0)/g.length:null,max:ids.length}});
+ const avg=a=>{const v=a.map(num).filter(x=>x!==null);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null};
+ const mins=fin.map(s=>{const a=Date.parse(s.started_at),b=Date.parse(s.finished_at);return a&&b&&b>a?(b-a)/60000:null}).filter(x=>x!==null).sort((a,b)=>a-b);
+ const median=mins.length?(mins.length%2?mins[(mins.length-1)/2]:(mins[mins.length/2-1]+mins[mins.length/2])/2):null;
+ const W=D.writing,T=D.talk;const sig={};
+ T.forEach(t=>String(t.signals||"").split(",").map(x=>x.trim()).filter(Boolean).forEach(x=>{sig[x]=(sig[x]||0)+1}));
+ const agreeN=fin.filter(s=>num(s.agree)!==null);
+ return {ss,fin,base,attrs,items,state,firstOkOf,median,
+  mis:Object.entries(mis).sort((a,b)=>b[1]-a[1]),rules,calibB:calib("predB",[5,6,7]),calibC:calib("predC",[8,9]),
+  agree:[0,1,2].map(i=>agreeN.filter(s=>num(s.agree)===i).length),agreeN:agreeN.length,
+  W:{n:W.length,frameFirst:W.filter(w=>String(w.frame_tries||"").split(",")[0]==="table").length,place:avg(W.map(w=>w.place_checks)),blank:avg(W.map(w=>w.blank_checks))},
+  T:{n:T.filter(t=>num(t.turns_n)>0).length,judged:T.filter(t=>isT(t.same)||isF(t.same)).length,same:T.filter(t=>isT(t.same)).length,diff:T.filter(t=>isT(t.diff)).length,both:T.filter(t=>isT(t.same)&&isT(t.diff)).length,sig:Object.entries(sig).sort((a,b)=>b[1]-a[1])}}}
+function barRow(label,val,max,txt,sub){const w=max?Math.max(val/max*100,val?2:0):0;
+ return `<div class="rb-row" title="${esc(label)}: ${esc(txt)}"><span class="rb-lab">${label}</span><span class="rb-track"><i style="width:${w}%"></i></span><span class="rb-val">${txt}${sub?`<small>${sub}</small>`:''}</span></div>`}
+function fmtNum(x,d){return x===null||x===undefined?"—":(Math.round(x*Math.pow(10,d||0))/Math.pow(10,d||0)).toLocaleString("ko-KR")}
+function reportBody(R){
+ const legend=`<div class="legend">${ST.map(([k,sym,t])=>`<span><i class="st-${k}"></i><span class="sym-${k}">${sym}</span> ${t}</span>`).join('')}</div>`;
+ const attrRows=R.attrs.map(({a,c})=>{const n=c.good+c.confused+c.unsure;
+  return `<div class="rs-row"><div class="rs-lab"><b>${a.code}</b> ${a.name}</div>
+  <div class="rs-bar" role="img" aria-label="${a.name}: 잘 보여요 ${c.good}명, 아직 헷갈려요 ${c.confused}명, 더 풀어 봐야 알아요 ${c.unsure}명">${ST.map(([k,,t])=>c[k]?`<i class="st-${k}" style="flex:${c[k]}" title="${t} ${c[k]}명 (${pctOf(c[k],n)})"></i>`:'').join('')}</div>
+  <div class="rs-num">${ST.map(([k,sym,t])=>`<span><span class="sym-${k}">${sym}</span> ${t} <b>${c[k]}</b></span>`).join('')}</div></div>`}).join('');
+ const itemRows=R.items.map(x=>barRow(`${x.id}번 <small>세트 ${x.set}</small>`,x.ok,x.n,x.n?`${x.ok}/${x.n} (${pctOf(x.ok,x.n)})`:'응답 없음',x.top?`많이 고른 오답 ${x.top[0]} ${x.top[1]}명`:'')).join('');
+ const misMax=R.mis.length?R.mis[0][1]:0;
+ const misRows=R.mis.length?R.mis.map(([c,n])=>barRow(`<b>${esc(c)}</b> <small>${MIS_NAME[c]||''}</small>`,n,misMax,`${n}번`)).join(''):'<p class="counter">아직 기록된 오답 코드가 없어요.</p>';
+ const ruleRows=R.rules.map(r=>barRow(r.t,r.n,r.of,r.of?`${r.n}/${r.of}명`:'—')).join('');
+ const calTable=(rows,title)=>`<div class="tbl"><table><thead><tr><th>${title}</th><th>인원</th><th>첫 시도에 맞힌 문항(평균)</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.t}</td><td>${r.n}명</td><td>${r.avg===null?'—':`${fmtNum(r.avg,1)} / ${r.max}`}</td></tr>`).join('')}</tbody></table></div>`;
+ const sigMax=R.T.sig.length?R.T.sig[0][1]:0;
+ const sigRows=R.T.sig.length?R.T.sig.map(([w,n])=>barRow(esc(w),n,sigMax,`${n}명`)).join(''):'<p class="counter">아직 판정된 말하기 기록이 없어요.</p>';
+ const people=[...R.ss].sort((a,b)=>(a.stage==="final"?0:1)-(b.stage==="final"?0:1)||String(a.code).localeCompare(String(b.code)));
+ const ruleShort=s=>[["rule_a4","순서 바꿔 보기"],["rule_a1","대상 세기"],["rule_all","근거 선택"],["rule_over","지난 결과"]].filter(([k])=>isT(s[k])).map(([,t])=>t).join(", ")||"—";
+ const durOf=s=>{const a=Date.parse(s.started_at),b=Date.parse(s.finished_at);return a&&b&&b>a?Math.round((b-a)/60000)+"분":"—"};
+ const personRows=people.map(s=>{const ok=Object.keys(ITEMS).filter(id=>R.firstOkOf(s,+id)===1).length;
+  return `<tr><td>${esc(s.code)}${isT(s.test)?' <span class="pill m">예시</span>':''}</td><td>${s.stage==="final"?'<span class="pill g">마침</span>':'<span class="pill m">진행 중</span>'}</td>
+  ${ATTR.map((_,k)=>{const st=R.state(s,k);const m=ST.find(x=>x[0]===st);return `<td><span class="sym-${st}" title="${m[2]}">${m[1]}</span></td>`}).join('')}
+  <td>${ok}/9</td><td>${ruleShort(s)}</td><td>${durOf(s)}</td></tr>`}).join('');
+ return `<div class="tiles">
+  <div class="tile"><small>참여</small><strong>${R.ss.length}</strong><span>명</span></div>
+  <div class="tile"><small>끝까지 마침</small><strong>${R.fin.length}</strong><span>명</span></div>
+  <div class="tile"><small>걸린 시간 (가운데 값)</small><strong>${R.median===null?'—':fmtNum(R.median)}</strong><span>${R.median===null?'':'분'}</span></div>
+  <div class="tile"><small>결과가 ‘비슷해요’</small><strong>${R.agree[0]}</strong><span>/ ${R.agreeN}명</span></div></div>
+ <div class="rsec"><h3>진단</h3><span>네 가지 힘의 상태</span></div>
+ <p class="rnote">${R.fin.length?`끝까지 마친 ${R.fin.length}명의 최종 진단(1~9번) 기준이에요.`:`아직 끝까지 마친 사람이 없어 중간 진단(1~7번) 기준이에요.`}</p>
+ ${legend}${attrRows}
+ <div class="rsec"><h3>진단</h3><span>문항별 첫 시도 정답률</span></div>${itemRows}
+ <div class="rsec"><h3>진단</h3><span>자주 나온 오답 코드</span></div>${misRows}
+ <div class="rsec"><h3>형성</h3><span>중간 진단으로 세트 C에서 달라진 도움</span></div>${ruleRows}
+ <div class="rsec"><h3>형성</h3><span>예측(확신도)과 실제 결과</span></div>
+ <div class="two-col">${calTable(R.calibB,"세트 B 예측")}${calTable(R.calibC,"세트 C 예측")}</div>
+ <div class="rsec"><h3>총괄</h3><span>쓰기와 말하기</span></div>
+ <div class="tiles">
+  <div class="tile"><small>틀을 처음에 맞힘</small><strong>${R.W.frameFirst}</strong><span>/ ${R.W.n}명</span></div>
+  <div class="tile"><small>문장 놓기 확인 (평균)</small><strong>${fmtNum(R.W.place,1)}</strong><span>${R.W.place===null?'':'번'}</span></div>
+  <div class="tile"><small>이어 주는 말 확인 (평균)</small><strong>${fmtNum(R.W.blank,1)}</strong><span>${R.W.blank===null?'':'번'}</span></div>
+  <div class="tile"><small>같은 점·다른 점 모두 말함</small><strong>${R.T.judged?R.T.both:'—'}</strong><span>${R.T.judged?`같은 점 ${R.T.same} · 다른 점 ${R.T.diff} / ${R.T.judged}명`:''}</span></div></div>
+ <p class="rnote">말하기에서 쓴 견주는 말</p>${sigRows}
+ <div class="rsec"><h3>참여자별</h3><span>${R.ss.length}명</span></div>
+ <div class="tbl"><table><thead><tr><th>코드</th><th>상태</th><th>A1</th><th>A2</th><th>A3</th><th>A4</th><th>첫 시도 정답</th><th>달라진 도움</th><th>걸린 시간</th></tr></thead><tbody>${personRows}</tbody></table></div>
+ <p class="counter">같은 코드로 두 번 들어오면 줄이 따로 생겨요. 말하기 원문은 리포트에 넣지 않아요.</p>`}
+function renderReport(){
+ $('#top').innerHTML=`<div class="top-in"><span class="brand">설명하는 글의 구조 파악하기</span><div class="tabs"><span class="tab on">우리 반 리포트</span></div><button class="notebtn" id="repBack">활동 화면으로</button></div><div class="bar"><i style="width:0%"></i></div>`;
+ $('#drawer').className="drawer";
+ const D=REPORT.data;let body;
+ if(!D)body=REPORT.err?`<div class="fb warn"><b>${REPORT.err}</b></div>`:`<p class="counter">기록을 불러오는 중이에요…</p>`;
+ else if(!D.sessions.length)body=`<div class="fb info"><b>아직 기록이 없어요.</b>참여자가 세트 C를 시작하면 중간 기록이, 돌아보기에 들어가면 최종 기록이 여기에 나타나요.${REPORT.withTest?'':' 관리자 코드로 해 본 기록을 보려면 ‘예시 기록도 보기’를 켜세요.'}</div>`;
+ else body=reportBody(reportStats(D));
+ const when=D?new Date(D.now).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+" 기준":"";
+ $('#main').innerHTML=`<div class="single"><div class="col report"><div class="eyebrow">관리자 화면</div><h2>우리 반 리포트</h2>
+  <div class="rep-tools"><span class="counter">${when}${REPORT.err&&D?` · ${REPORT.err}`:''}</span>
+  <label class="rep-check"><input type="checkbox" id="repTest" ${REPORT.withTest?'checked':''}> 예시 기록도 보기</label>
+  <button class="btn ghost" id="repReload" ${REPORT.busy?'disabled':''}>${REPORT.busy?'불러오는 중…':'새로 고침'}</button></div>${body}</div></div>`;
+ $('#repBack').onclick=()=>{REPORT.open=false;render()};
+ $('#repReload').onclick=loadReport;
+ $('#repTest').onchange=e=>{REPORT.withTest=e.target.checked;loadReport()}}
+
 /* ═════════ 읽기 화면 ═════════ */
 function rIntro(){return {full:`<div class="eyebrow">5학년 1학기 4단원 · 대상을 설명해요</div><h2>설명하는 글의 구조 파악하기</h2>
  <p class="lead">글을 읽고, 쓰고, 말해 보는 활동이에요. 다 마치면 내가 어떤 부분을 잘 보고, 어떤 부분이 아직 헷갈리는지 알려 줘요.</p>
@@ -302,7 +405,7 @@ function rIntro(){return {full:`<div class="eyebrow">5학년 1학기 4단원 · 
  <tr><td>쓰기</td><td>단원 마무리</td><td>문장 카드를 끌어다 놓아 비교하는 글 완성</td></tr>
  <tr><td>말하기</td><td>단원 마무리</td><td>궁금이에게 말로 설명하기</td></tr></tbody></table></div>
  <div class="actions"><span></span><button class="btn" id="next">읽기 평가 시작</button></div>
- ${SES.test?`<div class="preview"><button type="button" class="pv-toggle" id="pvToggle" aria-expanded="${PREVIEW_OPEN}" aria-controls="pvBody">미리 보기 (교사·설계자용)</button>${PREVIEW_OPEN?`<div class="preview-body" id="pvBody"><p class="counter">예시 학생의 응답으로 앞부분을 채우고 원하는 지점부터 시작해요.</p>
+ ${SES.test?`<div class="preview"><div class="pv-bar"><button type="button" class="pv-toggle pv-report" id="openReport">우리 반 리포트</button><button type="button" class="pv-toggle" id="pvToggle" aria-expanded="${PREVIEW_OPEN}" aria-controls="pvBody">미리 보기 (교사·설계자용)</button></div>${PREVIEW_OPEN?`<div class="preview-body" id="pvBody"><p class="counter">예시 학생의 응답으로 앞부분을 채우고 원하는 지점부터 시작해요.</p>
  <div class="opts">${DEMO.map((d,i)=>`<button class="opt" data-demo="${i}"><span class="n">${i+1}</span><span><b>${d.name}</b><br><span class="counter">${d.what}</span></span></button>`).join('')}
  <button class="opt" id="jumpW"><span class="n">5</span><span><b>쓰기·말하기부터</b><br><span class="counter">읽기 평가를 예시 학생 1의 응답으로 채우고 쓰기 ①로 바로 넘어감</span></span></button></div></div>`:''}</div>`:''}`}}
 
@@ -539,7 +642,7 @@ function rFinal(){
  <p class="lead" style="margin-bottom:8px">이 결과가 내가 생각한 나와 비슷한가요?</p>
  <div class="conf">${["비슷해요","조금 달라요","많이 달라요"].map((t,i)=>`<button class="opt ${S.agree===i?'sel':''}" data-agree="${i}">${t}</button>`).join('')}</div>
  ${S.agree!==null?`<div class="fb good"><b>기록했어요.</b>${S.agree===0?'내 판단과 결과가 맞아 들어갔어요.':'다르게 느낀 점은 선생님과 이야기해 보면 좋아요. 다음 세트를 풀면 결과가 더 정확해져요.'}</div>`:''}
- <div class="actions"><button class="btn ghost" id="teacher">${S.teacher?'교사·설계자 보기 닫기':'교사·설계자 보기'}</button><button class="btn ghost" id="reset">처음부터 다시</button></div>${S.teacher?teacherView(d):''}`}}
+ <div class="actions">${SES.test?`<button class="btn ghost" id="teacher">${S.teacher?'교사·설계자 보기 닫기':'교사·설계자 보기'}</button>`:'<span></span>'}<button class="btn ghost" id="reset">처음부터 다시</button></div>${S.teacher&&SES.test?teacherView(d):''}`}}
 
 function teacherView(d){
  const prof=a=>a.map((v,k)=>`${ATTR[k].code} ${v}`).join(' · ');
@@ -649,6 +752,7 @@ function go(){S.pos++;S.W.sel=null;render()}
 function bind(){
  const sc=cur();const r=sc.id?R(sc.id):null;const m=$('#main');const q=s=>m.querySelectorAll(s);const one=s=>m.querySelector(s);
  const nx=one('#next');if(nx)nx.onclick=go;
+ const orp=one('#openReport');if(orp)orp.onclick=openReport;
  const pv=one('#pvToggle');if(pv)pv.onclick=()=>{PREVIEW_OPEN=!PREVIEW_OPEN;render()};
  q('[data-demo]').forEach(b=>b.onclick=()=>startDemo(+b.dataset.demo));
  const jw=one('#jumpW');if(jw)jw.onclick=jumpWrite;

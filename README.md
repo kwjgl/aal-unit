@@ -14,10 +14,10 @@
 
 | 파일 | 내용 |
 |---|---|
-| `Code.gs` | `doGet`, 참여 코드, 시트 기록(`submitAll`), 말하기(`talkReply`, `talkEval`), `callLLM`, 관리용 `setup`·`generateCodes` |
+| `Code.gs` | `doGet`, 참여 코드, 시트 기록(`submitAll`), 말하기(`talkReply`, `talkEval`), `callLLM`, 관리용 `setup`·`classReport` |
 | `Index.html` | 화면 뼈대. `Styles`, `App`을 불러온다 |
 | `Styles.html` | 시안의 `<style>` (+ 참여 코드 입력칸 스타일) |
-| `App.html` | 시안의 `<script>` (+ 참여 코드, 저장, 시간 재기, 서버 호출) |
+| `App.html` | 시안의 `<script>` (+ 참여 코드, 저장, 시간 재기, 서버 호출, 우리 반 리포트) |
 | `appsscript.json` | 매니페스트. 권한은 시트와 외부 요청 두 가지만 |
 | `.claspignore` | `aal-unit.html`, `SPEC.md`, `README.md`는 올리지 않는다 |
 
@@ -40,7 +40,7 @@
    ```
 4. 기록용 구글 시트를 새로 만들고, 주소의 `/d/` 뒤에 있는 ID를 복사한다.
 5. Apps Script 편집기 → 프로젝트 설정 → **스크립트 속성**에 아래 값을 넣는다.
-6. 편집기에서 `setup`을 한 번 실행한다(처음 실행할 때 권한 허용). `codes`, `sessions`, `items`, `writing`, `talk` 탭과 머리글이 생긴다.
+6. 편집기에서 `setup`을 한 번 실행한다(처음 실행할 때 권한 허용). `sessions`, `items`, `writing`, `talk` 탭과 머리글이 생긴다.
 
 ### 스크립트 속성
 
@@ -51,7 +51,8 @@
 | `GEMINI_API_KEY` | (AI Studio에서 발급) | 코드와 화면에 절대 넣지 않는다 |
 | `GEMINI_MODEL` | `gemini-3.8-flash` | 2026-10-08 기준 AI Studio 문서에서 새 프로젝트에 권하는 Flash 모델이며 무료 등급이 있다. 바뀌면 https://ai.google.dev/gemini-api/docs/models 에서 다시 확인한다 |
 | `SAVE_TRANSCRIPT` | `false` | 말하기 원문 저장 여부. 비어 있으면 `false` |
-| `SHOW_NOTES` | `true` | 설계 노트 버튼 표시 여부. 학생 운영 때는 `false` |
+| `SHOW_NOTES` | `true` | 관리자 코드로 들어왔을 때 설계 노트 버튼 표시 여부 |
+| `ADMIN_CODE` | `DEMO` | 관리자 코드. 비어 있으면 `DEMO`. 참여자가 짐작하지 못하게 바꿔 두어도 된다 |
 
 `setup`은 비어 있는 `AI_PROVIDER`, `SAVE_TRANSCRIPT`, `SHOW_NOTES`만 기본값(`off`, `false`, `true`)으로 채운다. 키와 모델 이름은 직접 넣는다.
 
@@ -64,18 +65,30 @@
 
 ## 3. 참여 코드
 
-- 편집기에서 `generateCodes`를 실행하면 6자리 코드 30개가 `codes` 탭에 생긴다(헷갈리는 0·O·1·I는 뺐다). 수나 반 이름을 바꾸려면 편집기에서 다음과 같은 함수를 하나 만들어 실행한다.
-  ```js
-  function makeCodes51() { generateCodes(28, '5-1'); }
-  ```
-- 코드는 대소문자를 가리지 않는다. 학생이 돌아보기 화면까지 가서 기록이 저장되면 그 코드는 `used=TRUE`가 되어 다시 들어올 수 없다. 다시 쓰게 하려면 `codes` 탭에서 `used`를 `FALSE`로 고친다.
+- 코드를 미리 나눠 주지 않는다. 참여자가 **글자나 숫자 5개**(영문·숫자·한글)로 자기 코드를 정해 넣는다. 예: `AB123`, `은하수별빛`.
+- 영문은 대문자로 바꿔 저장하고 빈칸은 지운다. 5글자가 아니면 ‘참여 코드는 글자나 숫자 5개로 정해 주세요.’가 뜬다.
+- 기록은 그 코드로 저장된다. 같은 코드로 다시 들어오면 새 풀이(`sid`)로 따로 한 줄이 생긴다. 참여자끼리 코드가 겹치지 않게 ‘이름 이니셜+생일’처럼 정하라고 안내하면 좋다.
+- 참여자 화면에는 설계 노트, 미리 보기, 교사·설계자 보기, 리포트가 보이지 않는다.
 - 새로고침하면 참여 코드 화면부터 다시 시작한다. 진행 중에 나가려 하면 브라우저가 경고한다.
 
-## 4. 미리 보기 (`DEMO`)
+## 4. 관리자 화면 (`DEMO`)
 
-- 코드 `DEMO`는 몇 번이든 쓸 수 있고, 기록에 `test=TRUE`가 붙는다.
-- 시작 화면의 ‘미리 보기(예시 학생 1~4, 쓰기·말하기부터)’ 버튼은 `DEMO`일 때만 보인다.
-- 미리 보기 버튼을 누르거나 돌아보기에서 ‘처음부터 다시’를 누르면 새 풀이(`sid`)로 기록된다. 일반 코드에서 ‘처음부터 다시’를 누르면 참여 코드 화면으로 돌아간다.
+- 관리자 코드(`ADMIN_CODE`, 기본 `DEMO`)는 몇 번이든 쓸 수 있고, 기록에 `test=TRUE`가 붙는다.
+- 관리자 코드로 들어오면 시작 화면 아래에 **우리 반 리포트**와 **미리 보기(교사·설계자용)** 버튼이 생긴다. 설계 노트 버튼(`SHOW_NOTES=true`일 때)과 돌아보기의 교사·설계자 보기도 관리자에게만 보인다.
+- 미리 보기 버튼을 누르거나 돌아보기에서 ‘처음부터 다시’를 누르면 새 풀이(`sid`)로 기록된다. 참여자 코드에서 ‘처음부터 다시’를 누르면 참여 코드 화면으로 돌아간다.
+
+### 우리 반 리포트
+
+- 시트를 그 자리에서 읽어 그린다(`classReport`). CSV로 내려받아 올릴 필요가 없고, ‘새로 고침’을 누르면 최신 기록이 반영된다. 서버는 관리자 코드일 때만 기록을 돌려준다.
+- 기본은 `test=TRUE`(관리자 시연) 기록을 빼고 보여 준다. ‘예시 기록도 보기’를 켜면 함께 본다.
+- 보여 주는 것
+  - 요약: 참여 수, 끝까지 마친 수, 걸린 시간(가운데 값), 결과가 ‘비슷해요’인 수
+  - 진단: 속성 A1~A4별 ‘잘 보여요·아직 헷갈려요·더 들어 봐야 알아요’ 분포(끝까지 마친 풀이의 1~9번 기준), 문항별 첫 시도 정답률과 많이 고른 오답, 자주 나온 오답 코드
+  - 형성: 세트 C에 붙은 적응 도움별 인원, 세트 B·C 예측(확신도)과 실제 결과
+  - 총괄: 쓰기 틀 첫 시도 성공, 문장 놓기·이어 주는 말 확인 횟수, 말하기에서 같은 점·다른 점을 모두 말한 수와 쓴 이어 주는 말
+  - 참여자별 표: 코드, 상태, A1~A4, 첫 시도 정답, 달라진 도움, 걸린 시간
+- 말하기 원문(`transcript`)은 리포트에 넣지 않는다.
+- 시트를 그대로 내려받고 싶으면 구글 시트에서 파일 → 다운로드 → CSV를 쓴다.
 
 ## 5. 기록
 
@@ -83,7 +96,6 @@
 
 | 탭 | 한 행 | 열 |
 |---|---|---|
-| `codes` | 참여 코드 1개 | code, group, used, used_at |
 | `sessions` | 한 번 풀이 | code, test, started_at, finished_at, predB, predC, agree, rule_all, rule_a4, rule_a1, rule_over, A1~A4, amb, dist, stage, sid |
 | `items` | 읽기 문항 1개 | code, item, set, first_ok, tries, mis_code, hits_n, misses_n, skipped, swap, count, first_ms, total_ms, sid |
 | `writing` | 한 번 풀이 | code, frame_tries, place_checks, place_final(JSON), blank_checks, blanks_final(JSON), sid |
