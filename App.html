@@ -328,7 +328,29 @@ function reportStats(D){
  const W=D.writing,T=D.talk;const sig={};
  T.forEach(t=>String(t.signals||"").split(",").map(x=>x.trim()).filter(Boolean).forEach(x=>{sig[x]=(sig[x]||0)+1}));
  const agreeN=fin.filter(s=>num(s.agree)!==null);
- return {ss,fin,base,attrs,items,state,firstOkOf,median,
+ // ── Q행렬 기반 집계: 분류 결과(base)와 같은 학생들의 첫 시도 정오로 본다
+ const baseSid=new Set(base.map(s=>s.sid));
+ const MIS_A={};Object.values(MIS).forEach(m=>{if(!(m.code in MIS_A))MIS_A[m.code]=m.a});
+ const misA=ATTR.map(()=>({})),misFree={};
+ D.items.forEach(r=>{if(!r.mis_code||!baseSid.has(r.sid))return;const a=MIS_A[r.mis_code];const o=a===null||a===undefined?misFree:misA[a];o[r.mis_code]=(o[r.mis_code]||0)+1});
+ const answered=(s,k)=>Object.keys(Q).filter(id=>Q[id][k]&&firstOkOf(s,+id)!==null).length;
+ attrs.forEach((x,k)=>{x.few=base.filter(s=>state(s,k)==="unsure"&&answered(s,k)<3).length;x.tie=x.c.unsure-x.few;
+  x.mis=Object.entries(misA[k]).sort((a,b)=>b[1]-a[1])});
+ const etaOf=(s,id)=>{const need=Q[id].map((q,k)=>q?k:-1).filter(k=>k>=0);
+  if(need.some(k=>state(s,k)==="confused"))return 0;if(need.every(k=>state(s,k)==="good"))return 1;return null};
+ const qItems=Object.keys(Q).map(Number).map(id=>{const g={id,q:Q[id],n:0,ok:0,n1:0,ok1:0,n0:0,ok0:0,skip:0};const mc={};
+  base.forEach(s=>{const x=firstOkOf(s,id);if(x===null)return;g.n++;g.ok+=x;
+   const r=(bySid[s.sid]||{})[id];if(r&&r.mis_code)mc[r.mis_code]=(mc[r.mis_code]||0)+1;
+   const e=etaOf(s,id);if(e===null)g.skip++;else if(e){g.n1++;g.ok1+=x}else{g.n0++;g.ok0+=x}});
+  g.p1=g.n1?g.ok1/g.n1:null;g.p0=g.n0?g.ok0/g.n0:null;g.gap=g.p1!==null&&g.p0!==null?g.p1-g.p0:null;
+  g.miss=(g.n1-g.ok1)+g.ok0;g.top=Object.entries(mc).sort((x,y)=>y[1]-x[1])[0]||null;return g});
+ const sym=st=>st==="good"?"1":st==="confused"?"0":"?";
+ const prof={};base.forEach(s=>{const key=ATTR.map((_,k)=>sym(state(s,k))).join("");(prof[key]=prof[key]||[]).push(s.code)});
+ const profiles=Object.entries(prof).map(([key,codes])=>({key,codes,n:codes.length}))
+  .sort((a,b)=>b.n-a.n||b.key.split("1").length-a.key.split("1").length||a.key.localeCompare(b.key));
+ const dists=base.map(s=>({code:s.code,d:num(s.dist)})).filter(x=>x.d!==null);
+ const fit={n:dists.length,d0:dists.filter(x=>x.d===0).length,d1:dists.filter(x=>x.d===1).length,d2:dists.filter(x=>x.d>=2)};
+ return {ss,fin,base,attrs,items,state,firstOkOf,median,qItems,profiles,fit,misFree:Object.entries(misFree).sort((a,b)=>b[1]-a[1]),
   mis:Object.entries(mis).sort((a,b)=>b[1]-a[1]),rules,calibB:calib("predB",[5,6,7]),calibC:calib("predC",[8,9]),
   agree:[0,1,2].map(i=>agreeN.filter(s=>num(s.agree)===i).length),agreeN:agreeN.length,
   W:{n:W.length,frameFirst:W.filter(w=>String(w.frame_tries||"").split(",")[0]==="table").length,place:avg(W.map(w=>w.place_checks)),blank:avg(W.map(w=>w.blank_checks))},
@@ -338,13 +360,21 @@ function barRow(label,val,max,txt,sub){const w=max?Math.max(val/max*100,val?2:0)
 function fmtNum(x,d){return x===null||x===undefined?"—":(Math.round(x*Math.pow(10,d||0))/Math.pow(10,d||0)).toLocaleString("ko-KR")}
 function reportBody(R){
  const legend=`<div class="legend">${ST.map(([k,sym,t])=>`<span><i class="st-${k}"></i><span class="sym-${k}">${sym}</span> ${t}</span>`).join('')}</div>`;
- const attrRows=R.attrs.map(({a,c})=>{const n=c.good+c.confused+c.unsure;
+ const misList=list=>list.map(([c,n])=>`<span title="${esc(MIS_NAME[c]||'')}"><b>${esc(c)}</b> ${MIS_NAME[c]||''} <b>${n}</b>번</span>`).join('');
+ const attrRows=R.attrs.map(({a,c,few,tie,mis})=>{const n=c.good+c.confused+c.unsure;
   return `<div class="rs-row"><div class="rs-lab"><b>${a.code}</b> ${a.name}</div>
   <div class="rs-bar" role="img" aria-label="${a.name}: 잘 보여요 ${c.good}명, 아직 헷갈려요 ${c.confused}명, 더 풀어 봐야 알아요 ${c.unsure}명">${ST.map(([k,,t])=>c[k]?`<i class="st-${k}" style="flex:${c[k]}" title="${t} ${c[k]}명 (${pctOf(c[k],n)})"></i>`:'').join('')}</div>
-  <div class="rs-num">${ST.map(([k,sym,t])=>`<span><span class="sym-${k}">${sym}</span> ${t} <b>${c[k]}</b></span>`).join('')}</div></div>`}).join('');
- const itemRows=R.items.map(x=>barRow(`${x.id}번 <small>세트 ${x.set}</small>`,x.ok,x.n,x.n?`${x.ok}/${x.n} (${pctOf(x.ok,x.n)})`:'응답 없음',x.top?`많이 고른 오답 ${x.top[0]} ${x.top[1]}명`:'')).join('');
- const misMax=R.mis.length?R.mis[0][1]:0;
- const misRows=R.mis.length?R.mis.map(([c,n])=>barRow(`<b>${esc(c)}</b> <small>${MIS_NAME[c]||''}</small>`,n,misMax,`${n}번`)).join(''):'<p class="counter">아직 기록된 오답 코드가 없어요.</p>';
+  <div class="rs-num">${ST.map(([k,sym,t])=>`<span><span class="sym-${k}">${sym}</span> ${t} <b>${c[k]}</b>${k==="unsure"&&c.unsure?` (문항 모자람 ${few} · 두 조합 사이 ${tie})`:''}</span>`).join('')}</div>
+  ${mis.length?`<div class="rs-mis"><span class="rs-mis-h">관련 오답</span>${misList(mis)}</div>`:''}</div>`}).join('');
+ const symCell=ch=>{const st=ch==="1"?"good":ch==="0"?"confused":"unsure";const m=ST.find(x=>x[0]===st);return `<td><span class="sym-${st}" title="${m[2]}">${m[1]}</span></td>`};
+ const profMax=R.profiles.length?R.profiles[0].n:0;
+ const profRows=R.profiles.map(p=>`<tr>${[...p.key].map(symCell).join('')}<td class="num">${p.n}명</td><td><span class="meter"><i style="width:${profMax?p.n/profMax*100:0}%"></i></span></td><td class="codes">${p.codes.map(esc).join(', ')}</td></tr>`).join('');
+ const pctC=(a,b)=>b?`${pctOf(a,b)} <small>${a}/${b}</small>`:'<small>—</small>';
+ const verdict=g=>g.n1<2||g.n0<2?'<span class="pill m">한쪽이 2명 미만</span>':g.gap>=.6?'<span class="pill g">잘 가름</span>':g.gap<.3?`<span class="pill w">약함</span>${g.p1<.7?' <small>갖춘 학생도 자주 틀림</small>':''}${g.p0>=.3?' <small>못 갖춘 학생도 자주 맞힘</small>':''}`:'<span class="pill m">보통</span>';
+ const qRows=R.qItems.map(g=>`<tr><td>${g.id}번 <small>${ITEMS[g.id].set}</small></td>${g.q.map(q=>`<td class="qc">${q?'●':''}</td>`).join('')}
+  <td>${pctC(g.ok,g.n)}${g.top?`<br><small>많이 고른 오답 ${esc(g.top[0])}</small>`:''}</td><td>${pctC(g.ok1,g.n1)}</td><td>${pctC(g.ok0,g.n0)}</td>
+  <td><span class="gap">${g.gap===null?'—':g.gap.toFixed(2)}</span><span class="meter"><i style="width:${g.gap>0?g.gap*100:0}%"></i></span></td><td class="num">${g.n?`${g.miss}명`:'—'}</td><td>${g.n?verdict(g):''}</td></tr>`).join('');
+ const F=R.fit;
  const ruleRows=R.rules.map(r=>barRow(r.t,r.n,r.of,r.of?`${r.n}/${r.of}명`:'—')).join('');
  const calTable=(rows,title)=>`<div class="tbl"><table><thead><tr><th>${title}</th><th>인원</th><th>첫 시도에 맞힌 문항(평균)</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.t}</td><td>${r.n}명</td><td>${r.avg===null?'—':`${fmtNum(r.avg,1)} / ${r.max}`}</td></tr>`).join('')}</tbody></table></div>`;
  const sigMax=R.T.sig.length?R.T.sig[0][1]:0;
@@ -355,17 +385,30 @@ function reportBody(R){
  const personRows=people.map(s=>{const ok=Object.keys(ITEMS).filter(id=>R.firstOkOf(s,+id)===1).length;
   return `<tr><td>${esc(s.code)}${isT(s.test)?' <span class="pill m">예시</span>':''}</td><td>${s.stage==="final"?'<span class="pill g">마침</span>':'<span class="pill m">진행 중</span>'}</td>
   ${ATTR.map((_,k)=>{const st=R.state(s,k);const m=ST.find(x=>x[0]===st);return `<td><span class="sym-${st}" title="${m[2]}">${m[1]}</span></td>`}).join('')}
-  <td>${ok}/9</td><td>${ruleShort(s)}</td><td>${durOf(s)}</td></tr>`}).join('');
+  <td>${ok}/9</td><td>${num(s.dist)===null?'—':num(s.dist)}</td><td>${ruleShort(s)}</td><td>${durOf(s)}</td></tr>`}).join('');
  return `<div class="tiles">
   <div class="tile"><small>참여</small><strong>${R.ss.length}</strong><span>명</span></div>
   <div class="tile"><small>끝까지 마침</small><strong>${R.fin.length}</strong><span>명</span></div>
   <div class="tile"><small>걸린 시간 (가운데 값)</small><strong>${R.median===null?'—':fmtNum(R.median)}</strong><span>${R.median===null?'':'분'}</span></div>
   <div class="tile"><small>결과가 ‘비슷해요’</small><strong>${R.agree[0]}</strong><span>/ ${R.agreeN}명</span></div></div>
  <div class="rsec"><h3>진단</h3><span>네 가지 힘의 상태</span></div>
- <p class="rnote">${R.fin.length?`끝까지 마친 ${R.fin.length}명의 최종 진단(1~9번) 기준이에요.`:`아직 끝까지 마친 사람이 없어 중간 진단(1~7번) 기준이에요.`}</p>
+ <p class="rnote">${R.fin.length?`끝까지 마친 ${R.fin.length}명의 최종 진단(1~9번) 기준이에요.`:`아직 끝까지 마친 사람이 없어 중간 진단(1~7번) 기준이에요.`} 9문항 첫 시도 정오를 Q행렬의 이상 응답과 견주어 가장 가까운 속성 조합으로 분류했어요. ‘더 풀어 봐야 알아요’는 그 속성을 재는 문항이 3개보다 적었거나(문항 모자람), 거리가 같은 조합이 여럿이라 갈리지 않은(두 조합 사이) 경우예요.</p>
  ${legend}${attrRows}
- <div class="rsec"><h3>진단</h3><span>문항별 첫 시도 정답률</span></div>${itemRows}
- <div class="rsec"><h3>진단</h3><span>자주 나온 오답 코드</span></div>${misRows}
+ ${R.misFree.length?`<div class="rs-mis"><span class="rs-mis-h">속성에 묶지 않은 오답</span>${misList(R.misFree)}</div>`:''}
+ <div class="rsec"><h3>진단</h3><span>속성 조합 (프로파일)</span></div>
+ <p class="rnote">한 학생이 네 속성을 어떻게 가졌는지를 묶어 본 것이에요. 같은 조합끼리 묶으면 다음 지도를 함께 받을 집단이 보여요.</p>
+ <div class="tbl"><table class="prof"><thead><tr><th>A1</th><th>A2</th><th>A3</th><th>A4</th><th>인원</th><th></th><th>코드</th></tr></thead><tbody>${profRows}</tbody></table></div>
+ <div class="rsec"><h3>진단</h3><span>Q행렬과 문항</span></div>
+ <p class="rnote">●는 그 문항을 풀 때 필요한 속성(Q행렬)이에요. <b>갖춘 학생</b>은 필요한 속성을 모두 ‘잘 보여요’로 분류된 학생, <b>못 갖춘 학생</b>은 하나라도 ‘아직 헷갈려요’인 학생이에요(판단 보류면 뺐어요). <b>가르는 힘</b> = 갖춘 학생 정답률 − 못 갖춘 학생 정답률(= 1 − slip − guess)이에요. 1에 가까울수록 Q행렬대로 속성을 가르는 문항이고, 전체 정답률(난도)과는 다른 값이에요.</p>
+ <p class="rnote swipe">표를 옆으로 밀면 갖춘·못 갖춘 학생 정답과 가르는 힘이 보여요.</p>
+ <div class="tbl"><table class="qtab"><thead><tr><th>문항</th><th>A1</th><th>A2</th><th>A3</th><th>A4</th><th>전체 정답</th><th>갖춘 학생 정답<br><small>1 − slip</small></th><th>못 갖춘 학생 정답<br><small>guess</small></th><th>가르는 힘</th><th>어긋남</th><th>읽기</th></tr></thead><tbody>${qRows}</tbody></table></div>
+ <p class="rnote">어긋남: 분류된 속성 조합으로 예상한 정오와 실제 첫 시도 정오가 다른 학생 수예요. 여러 문항에서 이 값이 크면 그 문항의 Q행렬 행을 다시 볼 후보예요. 속성 분류에도 같은 응답을 썼기 때문에 가르는 힘은 실제보다 좋게 나오고, 10명 안팎이면 한두 명 차이로 크게 흔들려요. ‘이 반에서는 이랬다’는 기술 통계로 읽어 주세요.</p>
+ <div class="rsec"><h3>진단</h3><span>Q행렬로 설명되는 정도</span></div>
+ <div class="tiles">
+  <div class="tile"><small>예상과 똑같음 (다른 문항 0개)</small><strong>${F.d0}</strong><span>/ ${F.n}명</span></div>
+  <div class="tile"><small>1개 다름</small><strong>${F.d1}</strong><span>/ ${F.n}명</span></div>
+  <div class="tile"><small>2개 이상 다름</small><strong>${F.d2.length}</strong><span>/ ${F.n}명${F.d2.length?` · ${F.d2.map(x=>`${esc(x.code)}(${x.d})`).join(', ')}`:''}</span></div></div>
+ <p class="rnote">학생마다 첫 시도 정오가 분류된 속성 조합의 이상 응답과 몇 문항 다른지예요. 2개 이상이면 실수가 잦았거나, Q행렬이 그 학생의 풀이 방식을 설명하지 못한다는 뜻이에요.</p>
  <div class="rsec"><h3>형성</h3><span>중간 진단으로 세트 C에서 달라진 도움</span></div>${ruleRows}
  <div class="rsec"><h3>형성</h3><span>예측(확신도)과 실제 결과</span></div>
  <div class="two-col">${calTable(R.calibB,"세트 B 예측")}${calTable(R.calibC,"세트 C 예측")}</div>
@@ -377,7 +420,7 @@ function reportBody(R){
   <div class="tile"><small>같은 점·다른 점 모두 말함</small><strong>${R.T.judged?R.T.both:'—'}</strong><span>${R.T.judged?`같은 점 ${R.T.same} · 다른 점 ${R.T.diff} / ${R.T.judged}명`:''}</span></div></div>
  <p class="rnote">말하기에서 쓴 견주는 말</p>${sigRows}
  <div class="rsec"><h3>참여자별</h3><span>${R.ss.length}명</span></div>
- <div class="tbl"><table><thead><tr><th>코드</th><th>상태</th><th>A1</th><th>A2</th><th>A3</th><th>A4</th><th>첫 시도 정답</th><th>달라진 도움</th><th>걸린 시간</th></tr></thead><tbody>${personRows}</tbody></table></div>
+ <div class="tbl"><table><thead><tr><th>코드</th><th>상태</th><th>A1</th><th>A2</th><th>A3</th><th>A4</th><th>첫 시도 정답</th><th>어긋남</th><th>달라진 도움</th><th>걸린 시간</th></tr></thead><tbody>${personRows}</tbody></table></div>
  <p class="counter">같은 코드로 두 번 들어오면 줄이 따로 생겨요. 말하기 원문은 리포트에 넣지 않아요.</p>`}
 function renderReport(){
  $('#top').innerHTML=`<div class="top-in"><span class="brand">설명하는 글의 구조 파악하기</span><div class="tabs"><span class="tab on">우리 반 리포트</span></div><button class="notebtn" id="repBack">활동 화면으로</button></div><div class="bar"><i style="width:0%"></i></div>`;
