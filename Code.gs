@@ -134,6 +134,33 @@ function toDate(iso) {
 }
 
 /* ═════════ 관리용 (편집기에서 직접 실행) ═════════ */
+// 화면이 비어 나올 때 실행한다. 세 HTML 파일이 제자리에 온전히 들어갔는지와 시트 설정을 실행 로그에 적는다.
+function checkSetup() {
+  const want = {
+    Index: { start: '<!DOCTYPE html>', end: '</html>', has: "include('App')", size: 1000 },
+    Styles: { start: '<style>', end: '</style>', has: '--st-good', size: 23000 },
+    App: { start: '<script>', end: '</script>', has: 'function renderReport', size: 85000 }
+  };
+  const out = [];
+  Object.keys(want).forEach(n => {
+    const w = want[n];
+    let c;
+    try { c = HtmlService.createHtmlOutputFromFile(n).getContent().trim(); }
+    catch (e) { out.push('✗ ' + n + '.html 파일이 없습니다. 이름을 정확히 ' + n + ' 로 만들어 주세요.'); return; }
+    const bad = [];
+    if (!c.startsWith(w.start)) bad.push('첫 줄이 ' + w.start + ' 가 아님');
+    if (!c.endsWith(w.end)) bad.push('마지막 줄이 ' + w.end + ' 가 아님(끝이 잘렸을 수 있음)');
+    if (c.indexOf(w.has) < 0) bad.push('최신 버전이 아님');
+    if (c.length < w.size * 0.9) bad.push('길이 ' + c.length + '자, 기대 ' + w.size + '자 안팎(덜 붙여 넣었을 수 있음)');
+    if ((c.match(/<!DOCTYPE/gi) || []).length > 1) bad.push('편집기 기본 틀이 남아 있음(전부 지우고 붙여 넣기)');
+    out.push((bad.length ? '✗ ' : '✓ ') + n + '.html ' + c.length + '자' + (bad.length ? ' — ' + bad.join(', ') : ''));
+  });
+  out.push(prop('SHEET_ID') ? '✓ SHEET_ID 있음' : '✗ 스크립트 속성 SHEET_ID가 없습니다');
+  out.push('· AI_PROVIDER = ' + provider());
+  console.log(out.join('\n'));
+  return out;
+}
+
 // 탭과 머리글을 만든다. 이미 있으면 머리글만 다시 쓴다. 비어 있는 설정 속성은 안전한 기본값으로 채운다.
 function setup() {
   const ss = book();
