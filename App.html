@@ -732,6 +732,7 @@ function saveBar(){
  if(SES.save==="saving")return `<div class="banner">기록을 저장하는 중이에요…</div>`;
  if(SES.save==="failed")return `<div class="fb warn" style="margin:0 0 14px"><b>기록을 저장하지 못했어요.</b>인터넷 연결을 확인하고 ‘다시 저장’을 눌러 주세요.<div class="actions" style="margin-top:8px"><span></span><button class="btn" id="resave">다시 저장</button></div></div>`;
  if(SES.save==="saved")return `<p class="counter" style="margin:0 0 10px">기록을 저장했어요.</p>`;return ''}
+const STATE_TXT={good:"잘 보여요",confused:"아직 헷갈려요",unsure:"더 풀어 봐야 알아요"};
 function rFinal(){
  const d=diagnose([1,2,3,4,5,6,7,8,9]);const ok=[8,9].filter(id=>firstOk(id)).length;
  const mis=[1,2,3,4,5,6,7,8,9].map(id=>({id,m:misOf(id)})).filter(x=>x.m);
@@ -740,18 +741,24 @@ function rFinal(){
  const groups=[["good","잘 보여요"],["confused","아직 헷갈려요"],["unsure","더 풀어 봐야 알아요"]];
  const confused=[0,1,2,3].filter(k=>state(k)==="confused");const act=confused.length?ATTR[confused[0]].act:null;
  const W=S.W,T=S.T,ev=T.evalRes;const nTalk=T.turns.filter(t=>t.role==="me").length;const wDone=W.bChecked&&Object.values(W.bChecked).every(Boolean);
+ const fo=[1,2,3,4,5,6,7,8,9].map(id=>({id,set:ITEMS[id].set,o:firstOk(id)}));const nOk=fo.filter(x=>x.o).length;
+ const allOk=o=>!!o&&Object.values(o).every(Boolean);
+ const steps=[["틀 고르기",W.frame.includes("table"),W.frame.length],["문장 놓기",allOk(W.checked),W.checks],["이어 주는 말",!!wDone,W.bChecks]];
  return {full:`${saveBar()}${S.example?`<div class="banner">예시 학생의 응답이 섞인 결과예요. 실제 학생 데이터가 아닙니다.</div>`:''}
  <div class="eyebrow">돌아보기</div><h2>설명하는 글, 나는 이만큼 해냈어요</h2><p class="lead">읽고, 쓰고, 말한 과정을 모아 본 결과예요.</p>
- <div class="rsec"><h3>읽기</h3><span>9문항으로 살펴본 네 가지 힘</span></div>
- <div class="mirror"><div><small>세트 C 처음 예측</small><strong>${S.predC!==null?CONF[S.predC]:'—'}</strong></div><div><small>세트 C 첫 시도에 맞힌 문항</small><strong>${ok} / 2</strong></div></div>
- <div class="attrs">${groups.map(([s,t])=>{const ks=[0,1,2,3].filter(k=>state(k)===s);if(!ks.length)return'';
-  return `<div class="agroup"><h3><span class="dot ${s}" aria-hidden="true"></span>${t}</h3>${ks.map(k=>`<div class="aitem"><strong>${ATTR[k].name}</strong><span>${line(k)}</span></div>`).join('')}</div>`}).join('')}</div>
- <div class="rsec"><h3>쓰기</h3><span>연필과 볼펜을 견주는 글</span></div>
- ${wDone?`<dl class="kv"><dt>틀 고르기</dt><dd>${W.frame[0]==="table"?'처음에 알맞은 틀을 골랐어요.':'한 번 더 생각해서 알맞은 틀을 찾았어요.'}</dd>
-  <dt>문장 놓기</dt><dd>${W.checks<=1?'한 번에 글의 틀에 맞게 놓았어요.':`${W.checks}번 확인하며 고쳐 놓았어요.`} 어울리지 않는 문장도 골라냈어요.</dd>
-  <dt>이어 주는 말</dt><dd>${W.bChecks<=1?'같은 점과 다른 점에 맞는 말을 한 번에 넣었어요.':`${W.bChecks}번 확인하며 알맞은 말을 찾았어요.`}</dd></dl>`:'<p class="counter">쓰기를 아직 마치지 않았어요.</p>'}
- <div class="rsec"><h3>말하기</h3><span>궁금이에게 설명하기</span></div>
- ${nTalk?`<dl class="kv"><dt>말한 횟수</dt><dd>${nTalk}번</dd>${ev?`<dt>같은 점</dt><dd>${ev.same?'말했어요':'아직 말하지 않았어요'}</dd><dt>다른 점</dt><dd>${ev.diff?'말했어요':'아직 말하지 않았어요'}</dd><dt>쓴 견주는 말</dt><dd>${ev.signals.length?ev.signals.map(esc).join(', '):'아직 없어요'}</dd>${ev.praise?`<dt>잘한 점</dt><dd>${esc(ev.praise)}</dd>`:''}${ev.next?`<dt>다음에</dt><dd>${esc(ev.next)}</dd>`:''}`:''}</dl>`:'<p class="counter">말하기를 아직 하지 않았어요.</p>'}
+ <div class="fcard"><h3>읽기 <small>9문항으로 살펴본 네 가지 힘</small></h3>
+  <div class="fread"><div><span class="big">${nOk}</span><span class="of">/ 9</span><small>첫 시도에 맞힌 문항</small></div>
+   <div class="qsets">${["A","B","C"].map(set=>`<div class="qset"><div class="qdots">${fo.filter(x=>x.set===set).map(x=>`<span class="qdot ${x.o===null?'na':x.o?'ok':'no'}" title="${x.id}번: ${x.o===null?'풀지 않음':x.o?'첫 시도에 맞음':'다시 생각함'}">${x.id}</span>`).join('')}</div><small>세트 ${set}</small></div>`).join('')}</div></div>
+  <p class="flegend"><span class="qdot ok sm"></span> 첫 시도에 맞음 <span class="qdot no sm"></span> 다시 생각함${S.predC!==null?` · 세트 C 예측 ‘${CONF[S.predC]}’ → ${ok}/2 맞힘`:''}</p>
+  <div class="agrid">${[0,1,2,3].map(k=>{const st=state(k);return `<div class="acard ${st}"><span class="dot ${st}" aria-hidden="true"></span><div><strong>${ATTR[k].name}</strong><small>${STATE_TXT[st]}</small>${st==="confused"?`<p>${line(k)}</p>`:''}</div></div>`}).join('')}</div></div>
+ <div class="f2">
+  <div class="fcard"><h3>쓰기 <small>연필과 볼펜을 견주는 글</small></h3>
+   ${W.frame.length?`<div class="steps">${steps.map(([t,done,n])=>`<div class="step ${done?'done':'todo'}"><i aria-hidden="true">${done?'✓':'·'}</i><b>${t}</b><small>${!done?'아직':n<=1?'한 번에':n+'번 만에'}</small></div>`).join('')}</div>`:'<p class="counter">쓰기를 아직 하지 않았어요.</p>'}</div>
+  <div class="fcard"><h3>말하기 <small>궁금이에게 설명하기</small></h3>
+   ${nTalk?`<div class="badges"><span class="badge ${ev&&ev.same?'yes':''}">${ev&&ev.same?'✓ ':''}같은 점</span><span class="badge ${ev&&ev.diff?'yes':''}">${ev&&ev.diff?'✓ ':''}다른 점</span><span class="badge plain">${nTalk}번 말함</span></div>
+   ${ev&&ev.signals.length?`<div class="sigchips"><small>쓴 견주는 말</small>${ev.signals.map(w=>`<span>${esc(w)}</span>`).join('')}</div>`:''}
+   ${ev&&ev.praise?`<div class="praise"><b>궁금이가 본 잘한 점</b> ${esc(ev.praise)}</div>`:''}`:'<p class="counter">말하기를 아직 하지 않았어요.</p>'}</div>
+ </div>
  <div class="rsec"><h3>다음에 해 볼 것 하나</h3></div>
  <div class="next">${act||'지금처럼 이어 주는 말을 먼저 찾고, 같은 점과 다른 점을 나누어 말하는 습관을 이어 가요.'}</div>
  <p class="lead" style="margin-bottom:8px">이 결과가 내가 생각한 나와 비슷한가요?</p>
