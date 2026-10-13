@@ -134,6 +134,26 @@ function toDate(iso) {
 }
 
 /* ═════════ 관리용 (편집기에서 직접 실행) ═════════ */
+// GitHub에 있는 HTML 파일의 줄마다 짧은 해시. HTML을 고치면 tools/fingerprint.py로 다시 만든다.
+const FINGERPRINT = { Index: 'uujj5zj1rl4atqnt4e1vkcwympsg7r3xlulwmechl4hu0n3pkji72ekyv9pn9jfsdry5mkf3rfr4ivvg82r9', Styles: 'iwg67bormloxsz2nq4a5tyt4psbtzvww9t200c0n2s60e3kkle8i5ln2s60e3kkgp90bjzcj5hefswlyj8smxddz5meklhdgrux4lwteqium2g0wr1rn6eflb316y6f3o4ye2933s55o1ujyc9erl2i6cqw525oi3ltvaco1augu2nt20ehjz79puhq0ew8yt0yiko0m1z7xx1t3efbdd99zvrlqnyr8ur14c2eknajzmwerzu2vxh1oihx2eyg4uaytd187ut11frephz6aele1v1v3db0gdxglt1oa7ax47ims0jy9zdkot3ikx7uq4r14muzk1sie7ilczw7umflivun6f0rti3x5ku7d8xkqpc52pwuxvyynoawrtol42rp32l903djcf3o09uaia9c0lfqzlpms9rotvhne9leyilfi2yv33fpa3sye60qrwlybh3krd7u2w0tvyq6bsmej7pfhv6se60yszk8jkcfe4l847k0czdytkqcvk0q8zihhsabc5laio81ktb8192raix4b72cl6n7yifhgtd8kol78r23239cbfbfobau95lffoiikgh5wixfo607ru5dbd5crrl2wofvmjmqwnlm7jm4vofygl60s9hyxronteki9jij2maw7p9w9gir4r9vbocbjfpx1u3ovadh94jcl9z2lqts1hcufkcro4it31e38yrj9nausfzck677sqbaj8t20onwrm0lpeprkiue465dm379nvmjaohscnnz7q5v1xbmylhvh36maksvmxv0tplf5m3pqe2a2gwquzfgu1qve7r4vnnyv5o24xs0gka9pj473pj9euidmgxwrh21mp023qb17g6sx0aq01qme3apc3brgzfp8mao00vw80h1gma2in8308g5mh7ht207h3mfp3botm9v9n2ukes6klsopadvrvgqizzhvlydk1of', App: 'hl43js0ddqml37hlzb2yyqu57bpztdoydij75og4ynsc4p1charott8q3mpiqa9scyvk1qi1pvyabkwt5vr5wvlpx4bjldlj08hpdeofo5y8d80dxfvrklqvv6up6kqxpfemefxi7vmwrl3volc6zao7t5lz64whf4tt6kxfzf24ceegpedzf42erpvu4sbja3myys95ze6g769nr15rno2yfbf1ni5cfqacaejtkhuq5aeikcq1y0lag6vbilowgofaw1bhjbl0nq7y1oozcmjqvpciuiqetsw6z89eslsvsagffop0vsjms2uiijgsp7e1oz5tmt7yh5yqqc3wuvmlx6r4disjb6krp34bszwuwwzoqjm286wh9fjqxsapjh2qme2llj88yhurycxi76wn36cblmdfxpt2rwpfee2yj916tn9d0a9vo7amym1fvju8noq5f5t3l23rbly36pka0nq76qehya9gc5qoh6hjf7gwpdcx0zzpejdqbpxn2oqe2f4pdi6e0nolu3p15frqskkhirv0zvlfucy1xry5vh3bybho020dn5el8guu32t55o0qcnf0ms6c8q72ojvos7f3rzy138g9ocb9t9qsircfjstzp6jrrne5cq02z9n1pfp1yw9tyj8o943oq08fcn3dpcfhb47z60azcbi8pbcy47wxgcpdke1hkdfs58nrqfnz89xs75v0zn161n6x830m1nbe24fnzoe77n2dbqbzd4njy0s07tccqqzeelsaaomel1sk40bjmuiv6muga8lvjy2grfx53mciepng50t4u751d1mb4v0hoiva7eo8q487mlcru8678bdvxkcao8zjhs53jq5dsjj9gkcuwxxfaifzn8r1ohtoqyvrgrif0vw7ue8qyl0p98kq358f8vxgw4tphxkw7wazu7vw5os59q4r00pxnvzwypwvv2pphyo1239gart02sl7ms1h5861whi0o5m4ltd2dpjkxj1cjfyfnps9qrpi5aqupya4x2nby9wfmpm2klcjzwpj9v7gnhuic9aahfgj4f2rylrmud7rvr90pwi085e7b6ru1tgsqx86v4fja9p10dhpohsagec3lqh512o198lteafouaxm9nq9onjqz1jlvi9a2k69pyjdlogys2z5a7nmmx4gjn71up8yqv5sn6mwuc7af0npttzovnhd7prrmqvhldx8olgq2hsvt834d8rb2g3en2n68sffizax7f2w4r7xygjdyyhpqj7j0w73zk9ntcpqgbf9n91qttuq4evimujkfe7ygccjvg6xbta4uexygoqvhi61zuh2lvt5u6jjg8iynxygb47v8nz41x1vg6hhxzp5kwt5f6hkeriv675ws7kb0vu61pxcaj21ierobq0fgxbbvs7sqk6tc4834ox7d8ywh8mrfvt7ghtcqqf0s0iddma4n14n3nfha6nsop49zwfqn1g82cexknxeb4ua4sdald1dzaxsx7ex4yziw0xfvnhsn6b136f7shxtlkkead86qhoaiih2t9g2gx90s4weqpestu4i32ghpuffwkc4366i08w2vnvbxmlfxwwpm01swlagwiwx0qgs5zgmof195ohm8dnvqrkf9mkmpkoc0ly1egweiv4ghm6mj9hbg05ui6ihyumps30gw1g3eapqrw4nb0zb0ardd6tgqj9amq4r5wkswldwmpn6lqv0gd0tviz09tozzz91apeze3zmhzjwsgbv0xvs5wjw6fcdodxq6pqsbof0ii7oz8npeguvu1mrlbsjyft8na288mgqzi69bs41jff6cwzxb16yy8tipaw3vab4jcat5qrzbz1jcvxhdjs12fvnoovjvc36mf0um9g94koxd5yyjuujovd857eenuot5k2u4dglljcrhh34nnp5ygk1bulq5hrza6zycmc1yryeymane2wisel298utji3m4whoc9hq77ml2ukbfcmgfz7yidg9zqjkvqb37yr5ls068uzn4h18xofnw2aps15o0u6uzsj18klf4y97c9i49z5xfe5x0we9ihrbhi3qq4oldm5szbut7pzmxmji2m2ql3dju7ibndyg1tntyhfb7agkth2hm21a0n8iffynhwvk2u0mbjt0t7xkj8x26m029rp9x7i3euov1wpp7xbd26no7w6vk6x98ynqi1nd5vxhtdjh96762e756tjawoksn6p6z1gybr66i398zfg5y4lkf0mccrksjox4nylxpm0km5n7chl1mpnwcqpefdbbgihfhjavu9glesmzv9gzl0obw84j631m3vqt3jl502bydsuwhzpj461anok03ocx32el200oz98i9n34p9ktr1cd7x1y8y54npdt594kvo8kh06s70s67rt5flycz53937c7t1sh6tr7j3bfms65iys20r8qumzali69gtsdkfesqk8ew2cw7acfg3ya2lsuda7ylnc86p692nr3d3n97avfgqp8sm3bk9bzj8u51qd1myfgisgbtz28gfa5rbuaskcfo1pq6fgcetekk6se7wcrfzffmqnot201zprfr' };
+function lineHash(line) {
+  const s = line.trim();
+  let x = 5381;
+  for (let i = 0; i < s.length; i++) x = ((x * 33) ^ s.charCodeAt(i)) >>> 0;
+  return ('00' + (x % 46656).toString(36)).slice(-3);
+}
+// 붙여 넣은 파일에서 GitHub와 다른 첫 줄을 찾는다(빈 줄과 들여쓰기는 무시).
+function firstDiff(name, c) {
+  const fp = FINGERPRINT[name];
+  if (!fp) return null;
+  const lines = c.split('\n').map((t, i) => ({ t: t, n: i + 1 })).filter(x => x.t.trim());
+  const want = fp.length / 3;
+  for (let i = 0; i < Math.min(lines.length, want); i++) {
+    if (lineHash(lines[i].t) !== fp.substr(i * 3, 3)) return lines[i];
+  }
+  if (lines.length !== want) return { n: lines.length ? lines[lines.length - 1].n : 0, t: '(줄 수가 다름: ' + lines.length + ' / ' + want + ')' };
+  return null;
+}
 // 화면이 비어 나올 때 실행한다. 세 HTML 파일이 제자리에 온전히 들어갔는지와 시트 설정을 실행 로그에 적는다.
 function checkSetup() {
   const want = {
@@ -153,8 +173,15 @@ function checkSetup() {
     if (c.indexOf(w.has) < 0) bad.push('최신 버전이 아님');
     if (c.length < w.size * 0.9) bad.push('길이 ' + c.length + '자, 기대 ' + w.size + '자 안팎(덜 붙여 넣었을 수 있음)');
     if ((c.match(/<!DOCTYPE/gi) || []).length > 1) bad.push('편집기 기본 틀이 남아 있음(전부 지우고 붙여 넣기)');
+    if (/\u2026(?=[a-zA-Z_$])/.test(c)) bad.push('점 세 개(...)가 말줄임표(…)로 바뀐 곳이 있음: 스마트 구두점');
     const dash = (c.match(/[\u2013\u2014](?=[a-z(])/g) || []).length;
     if (dash) bad.push('하이픈 두 개(--)가 긴 줄표(—)로 바뀐 곳 ' + dash + '군데: 붙여 넣을 때 ‘스마트 대시’가 켜져 있었을 수 있음');
+    if (n === 'App') {
+      const js = c.replace(/^<script>/, '').replace(/<\/script>$/, '');
+      try { new Function(js); } catch (e) { bad.push('문법 오류: ' + e.message); }
+    }
+    const d = firstDiff(n, c);
+    if (d) bad.push('GitHub와 다른 첫 줄: ' + d.n + '번째 줄 「' + d.t.trim().slice(0, 120) + '」');
     out.push((bad.length ? '✗ ' : '✓ ') + n + '.html ' + c.length + '자' + (bad.length ? ' — ' + bad.join(', ') : ''));
   });
   out.push(prop('SHEET_ID') ? '✓ SHEET_ID 있음' : '✗ 스크립트 속성 SHEET_ID가 없습니다');
