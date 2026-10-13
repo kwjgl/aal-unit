@@ -20,7 +20,7 @@ const TABS = {
 
 /* ═════════ 웹앱 ═════════ */
 function doGet() {
-  const t = HtmlService.createTemplateFromFile('Index');
+  const t = HtmlService.createTemplate(cleanHtml(HtmlService.createTemplateFromFile('Index').getRawContent()));
   t.cfg = JSON.stringify({ ai: provider() !== 'off', showNotes: prop('SHOW_NOTES', 'true') !== 'false' });
   return t.evaluate()
     .setTitle(TITLE)
@@ -28,8 +28,13 @@ function doGet() {
 }
 
 function include(name) {
-  return HtmlService.createHtmlOutputFromFile(name).getContent();
+  return cleanHtml(HtmlService.createHtmlOutputFromFile(name).getContent());
 }
+
+// 붙여 넣을 때 끼어든 보이지 않는 글자(폭 없는 공백 등)를 지우고, 줄바꿈 없는 공백은 보통 공백으로 바꾼다.
+// 이런 글자가 코드 사이에 끼면 브라우저가 ‘Invalid or unexpected token’ 오류를 낸다. GitHub 원본에는 없다.
+const INVISIBLE = /[\u200B\u200C\u200D\u2060\uFEFF]/g;
+function cleanHtml(c) { return String(c).replace(INVISIBLE, '').replace(/\u00A0/g, ' '); }
 
 /* ═════════ 설정 ═════════ */
 function prop(name, def) {
@@ -165,8 +170,10 @@ function checkSetup() {
   Object.keys(want).forEach(n => {
     const w = want[n];
     let c;
-    try { c = HtmlService.createHtmlOutputFromFile(n).getContent().trim(); }
+    try { c = HtmlService.createHtmlOutputFromFile(n).getContent(); }
     catch (e) { out.push('✗ ' + n + '.html 파일이 없습니다. 이름을 정확히 ' + n + ' 로 만들어 주세요.'); return; }
+    const hidden = (c.match(INVISIBLE) || []).length + (c.match(/\u00A0/g) || []).length;
+    c = cleanHtml(c).trim();
     const bad = [];
     if (!c.startsWith(w.start)) bad.push('첫 줄이 ' + w.start + ' 가 아님');
     if (!c.endsWith(w.end)) bad.push('마지막 줄이 ' + w.end + ' 가 아님(끝이 잘렸을 수 있음)');
@@ -181,8 +188,17 @@ function checkSetup() {
       try { new Function(js); } catch (e) { bad.push('문법 오류: ' + e.message); }
     }
     const d = firstDiff(n, c);
-    if (d) bad.push('GitHub와 다른 첫 줄: ' + d.n + '번째 줄 「' + d.t.trim().slice(0, 120) + '」');
-    out.push((bad.length ? '✗ ' : '✓ ') + n + '.html ' + c.length + '자' + (bad.length ? ' — ' + bad.join(', ') : ''));
+    if (d) {
+      // 눈에 안 보이는 글자까지 드러내려고, 영문·숫자·기호가 아닌 글자는 코드로 적는다
+      const odd = [];
+      for (let i = 0; i < d.t.length && odd.length < 8; i++) {
+        const k = d.t.charCodeAt(i);
+        if ((k < 32 || k > 126) && !(k >= 0xAC00 && k <= 0xD7A3)) odd.push('U+' + ('000' + k.toString(16).toUpperCase()).slice(-4) + '@' + i);
+      }
+      bad.push('GitHub와 다른 첫 줄: ' + d.n + '번째 줄 「' + d.t.trim().slice(0, 120) + '」 (길이 ' + d.t.length + (odd.length ? ', 특수 글자 ' + odd.join(' ') : '') + ')');
+    }
+    out.push((bad.length ? '✗ ' : '✓ ') + n + '.html ' + c.length + '자' + (bad.length ? ' — ' + bad.join(', ') : '') +
+      (hidden ? ' (보이지 않는 글자 ' + hidden + '개는 앱을 열 때 자동으로 지워요)' : ''));
   });
   out.push(prop('SHEET_ID') ? '✓ SHEET_ID 있음' : '✗ 스크립트 속성 SHEET_ID가 없습니다');
   out.push('· AI_PROVIDER = ' + provider());
