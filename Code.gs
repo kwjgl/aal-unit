@@ -2,7 +2,7 @@
  * 화면은 Index.html(+Styles, App). 비밀값과 설정은 모두 스크립트 속성에 둔다(README 참고).
  */
 
-const TITLE = '설명하는 글 구조 진단 세트';
+const TITLE = '디지털 국어 평가 앱 파일럿';
 const DEMO_CODE = 'DEMO';          // 관리자 코드 기본값. 스크립트 속성 ADMIN_CODE로 바꿀 수 있다
 const CODE_RE = /^[A-Z0-9가-힣]{5}$/; // 참여자 코드: 글자·숫자 5개, 참여자가 직접 정한다
 const REPLY_PER_MIN = 6;
