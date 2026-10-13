@@ -699,6 +699,8 @@ function toggleMic(){
  catch(e){recOn=false;rec=null;micTip(MIC_BLOCKED)}}
 
 // 궁금이 지시문(talkRules)과 판정 프롬프트는 서버 Code.gs에 있다. 문구는 시안 그대로.
+// 관리자 코드로 시험할 때만 실패 이유를 화면에 덧붙인다(참여자에게는 보이지 않음)
+const adminWhy=(code,detail)=>SES.test?` (관리자용: ${code||'unknown'}${detail?' · '+String(detail).slice(0,160):''})`:'';
 async function sendTalk(){const T=S.T;const text=T.draft.trim();if(!text||T.busy)return;
  if(recOn&&rec){recOn=false;try{rec.stop()}catch(e){}rec=null}
  T.turns.push({role:"me",text});T.draft="";T.err=null;T.micTip="";
@@ -711,8 +713,8 @@ async function sendTalk(){const T=S.T;const text=T.draft.trim();if(!text||T.busy
   else{drop();const code=res&&res.code;if(res&&res.detail)console.warn("talkReply",code,res.detail);
    if(code==="off"){AI_ON=false;T.err="궁금이가 대답할 수 없어서, 말한 내용만 기록해요."}
    else if(code==="rate_limited")T.err="지금은 대답이 너무 많이 몰렸어요. 잠시 뒤에 다시 보내 주세요.";
-   else T.err="궁금이가 대답하지 못했어요. 다음 말을 보내 볼까요?"}}
- catch(e){console.warn("talkReply",e);drop();T.err="궁금이가 대답하지 못했어요. 다음 말을 보내 볼까요?"}
+   else T.err="궁금이가 대답하지 못했어요. 다음 말을 보내 볼까요?"+adminWhy(code,res&&res.detail)}}
+ catch(e){console.warn("talkReply",e);drop();T.err="궁금이가 대답하지 못했어요. 다음 말을 보내 볼까요?"+adminWhy("server",e&&e.message)}
  finally{T.busy=false;render()}}
 function localEval(){const said=S.T.turns.filter(t=>t.role==="me").map(t=>t.text).join(" ");
  const sigs=["둘 다","모두","그러나","반면에","하지만","그런데"].filter(w=>said.includes(w));if(/[가-힣]지만/.test(said))sigs.push("~지만");
