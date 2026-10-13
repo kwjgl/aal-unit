@@ -19,7 +19,8 @@
 | `Styles.html` | 시안의 `<style>` (+ 참여 코드 입력칸 스타일) |
 | `App.html` | 시안의 `<script>` (+ 참여 코드, 저장, 시간 재기, 서버 호출, 우리 반 리포트) |
 | `appsscript.json` | 매니페스트. 권한은 시트와 외부 요청 두 가지만 |
-| `.claspignore` | `aal-unit.html`, `SPEC.md`, `README.md`는 올리지 않는다 |
+| `.claspignore` | `aal-unit.html`, `SPEC.md`, `README.md`, `tools/`는 올리지 않는다 |
+| `tools/q_text_check.py` | 지문을 형태소 분석기(Kiwi)로 읽어 Q행렬과 견준다. `pip install kiwipiepy` 뒤 실행하면 `tools/q_text_report.md`를 새로 쓴다. 학생 응답은 쓰지 않고, Q행렬은 고치지 않는다 |
 
 ## 1. 설치
 
