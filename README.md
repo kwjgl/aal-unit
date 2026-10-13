@@ -50,6 +50,7 @@
 | `AI_PROVIDER` | `gemini` / `off` | AI 제공자. 비어 있으면 `off`. 학생 대상이면 `off` 또는 미성년자 사용이 허용되는 제공자 |
 | `GEMINI_API_KEY` | (AI Studio에서 발급) | 코드와 화면에 절대 넣지 않는다 |
 | `GEMINI_MODEL` | `gemini-3.8-flash` | 2026-10-08 기준 AI Studio 문서에서 새 프로젝트에 권하는 Flash 모델이며 무료 등급이 있다. 바뀌면 https://ai.google.dev/gemini-api/docs/models 에서 다시 확인한다 |
+| `GEMINI_THINKING` | `minimal` | 대답 전에 ‘생각’하는 정도. 비어 있으면 `minimal`(가장 빠름). `low`·`medium`·`high`로 올리면 느려지고, `default`면 설정을 보내지 않는다. 모델이 이 설정을 받지 않으면 빼고 다시 보낸다 |
 | `SAVE_TRANSCRIPT` | `false` | 말하기 원문 저장 여부. 비어 있으면 `false` |
 | `SHOW_NOTES` | `true` | 관리자 코드로 들어왔을 때 설계 노트 버튼 표시 여부 |
 | `ADMIN_CODE` | `DEMO` | 관리자 코드. 비어 있으면 `DEMO`. 참여자가 짐작하지 못하게 바꿔 두어도 된다 |

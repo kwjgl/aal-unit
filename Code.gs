@@ -349,18 +349,33 @@ function callGemini(o) {
 
   const body = { contents: contents };
   if (o.system) body.systemInstruction = { parts: [{ text: o.system }] };
-  if (o.json) body.generationConfig = { responseMimeType: 'application/json' };
+  const gc = {};
+  if (o.json) gc.responseMimeType = 'application/json';
+  // 생각(thinking) 단계가 길면 대답이 느려진다. 짧은 대화라 기본은 가장 적게(minimal) 한다.
+  const think = String(prop('GEMINI_THINKING', 'minimal')).toLowerCase();
+  if (think !== 'default') gc.thinkingConfig = { thinkingLevel: think };
+  if (Object.keys(gc).length) body.generationConfig = gc;
 
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
+  const send = () => UrlFetchApp.fetch(url, {
+    method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key },
+    payload: JSON.stringify(body), muteHttpExceptions: true
+  });
+  const t0 = Date.now();
   let res;
   try {
-    res = UrlFetchApp.fetch(url, {
-      method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key },
-      payload: JSON.stringify(body), muteHttpExceptions: true
-    });
+    res = send();
+    // 모델이 생각 수준 설정을 받지 않으면 설정을 빼고 한 번 더 보낸다.
+    if (res.getResponseCode() === 400 && gc.thinkingConfig && /thinking/i.test(res.getContentText())) {
+      console.warn('GEMINI_THINKING=' + think + ' 를 이 모델이 받지 않아 빼고 다시 보냅니다.');
+      delete gc.thinkingConfig;
+      if (!Object.keys(gc).length) delete body.generationConfig;
+      res = send();
+    }
   } catch (e) {
     return { error: 'network', detail: String(e) };
   }
+  console.log('gemini ' + model + ' ' + (Date.now() - t0) + 'ms' + (gc.thinkingConfig ? ' (thinking ' + think + ')' : ''));
   const st = res.getResponseCode();
   if (st === 429) return { error: 'rate_limited', detail: 'gemini 429' };
   if (st !== 200) return { error: 'http_' + st, detail: res.getContentText().slice(0, 300) };
