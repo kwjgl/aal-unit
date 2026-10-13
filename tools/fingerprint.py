@@ -20,7 +20,8 @@ def format_b36(n):
 fp = {}
 for name in ['Index', 'Styles', 'App']:
     text = (root / f'{name}.html').read_text(encoding='utf-8')
-    fp[name] = ''.join(h(l) for l in text.split('\n') if l.strip())
+    keep = lambda l: l.strip() and not l.strip().startswith('//') and not re.match(r'^/\*.*\*/$', l.strip())
+    fp[name] = ''.join(h(l) for l in text.split('\n') if keep(l))
 code = (root / 'Code.gs').read_text(encoding='utf-8')
 line = 'const FINGERPRINT = ' + '{ ' + ', '.join(f"{k}: '{v}'" for k, v in fp.items()) + ' };'
 code, n = re.subn(r'^const FINGERPRINT = .*$', lambda m: line, code, flags=re.M)
