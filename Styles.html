@@ -101,6 +101,12 @@ h2{font-family:var(--f-display);font-weight:400;font-size:24px;margin:0 0 6px;li
 .adapt b{white-space:nowrap}
 .banner{background:var(--note);color:var(--note-ink);border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:14px}
 .actions{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:22px;flex-wrap:wrap}
+.actions.has-back{justify-content:flex-start}
+.actions.has-back>.back+*{margin-right:auto}
+.actions.has-back>.back+button{margin-left:auto;margin-right:0}
+.review-bar{border-top:1px dashed var(--line);padding-top:14px}
+.review-bar .rv-nav{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+#main.review [inert]{opacity:.92}
 .btn{border:0;border-radius:999px;padding:11px 22px;background:var(--accent);color:var(--accent-ink);font-weight:700;cursor:pointer}
 .btn:disabled{opacity:.35;cursor:not-allowed}
 .btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
@@ -219,6 +225,23 @@ th{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.04em}
 
 /* 우리 반 리포트 (관리자 화면) */
 .single .col.report{max-width:980px}
+.capture,.capture body{height:auto}
+.capture body{display:block}.capture main{display:block}
+.capture .single{overflow:visible}
+.capture .tbl{overflow:visible}
+.capture .col.report{padding:28px 32px}
+@media print{
+  html,body{height:auto;background:#fff}
+  body,main{display:block}
+  .top,.drawer,.rep-tools button,.rep-tools label,.swipe{display:none!important}
+  .single{overflow:visible;padding:0}
+  .single .col.report{max-width:none}
+  .tbl{overflow:visible}
+  .report table{font-size:11px}
+  .rs-row,.tile,.report tr,.rb-row{break-inside:avoid}
+  .rsec{break-after:avoid}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 .pv-bar{display:flex;gap:8px;flex-wrap:wrap}
 .pv-report::before{content:none}
 .rep-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:4px 0 18px}
@@ -230,12 +253,23 @@ th{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.04em}
 .tile strong{font-family:var(--f-display);font-weight:400;font-size:28px;line-height:1.2;font-variant-numeric:tabular-nums;margin-right:4px}
 .tile span{font-size:12.5px;color:var(--muted)}
 .rnote{font-size:13px;color:var(--muted);margin:0 0 10px}
+.rnote.rlab{margin-top:18px;color:var(--ink);font-weight:700}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:0 0 10px}
 .legend i{display:inline-block;width:14px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
 .st-good{background:var(--st-good)}
 .st-confused{background:var(--st-confused)}
 .st-unsure{background:repeating-linear-gradient(135deg,var(--muted) 0 1.5px,transparent 1.5px 5px);box-shadow:inset 0 0 0 1px var(--line)}
-.sym-good{color:var(--st-good)}.sym-confused{color:var(--st-confused)}.sym-unsure{color:var(--muted)}
+/* 상태 표시: 글자(●◐○) 대신 CSS 원으로 그려 기기·저장 이미지에서 모양이 같게 한다. 글자는 화면 읽기용으로 남긴다 */
+.sym-good,.sym-confused,.sym-unsure{display:inline-block;width:11px;height:11px;border-radius:50%;border:1.5px solid;font-size:0;line-height:0;vertical-align:-1px;box-sizing:border-box;overflow:hidden}
+.sym-good{border-color:var(--st-good);background:var(--st-good)}
+.sym-confused{border-color:var(--st-confused);background:linear-gradient(90deg,var(--st-confused) 50%,transparent 50%)}
+.sym-unsure{border-color:var(--muted);background:transparent}
+.hist{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin:6px 0 4px}
+.hcol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.hbar{height:96px;width:100%;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--line)}
+.hbar i{display:block;width:100%;max-width:34px;background:var(--accent);border-radius:4px 4px 0 0}
+.hn{font-size:12.5px;font-variant-numeric:tabular-nums;min-height:18px}
+.hk{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .rs-row{margin-bottom:14px}
 .rs-lab{font-size:14px;margin-bottom:4px}
 .rs-bar{display:flex;gap:2px;height:22px;background:var(--bg);border-radius:4px;overflow:hidden}
@@ -250,7 +284,6 @@ th{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.04em}
 .rb-val{font-size:13px;font-variant-numeric:tabular-nums;min-width:0}
 .rb-val small{display:block;font-size:12px;color:var(--muted)}
 .two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.report td .sym-good,.report td .sym-confused,.report td .sym-unsure{font-size:15px}
 .rs-mis{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);margin-top:4px}
 .rs-mis b{color:var(--ink)}
 .rs-mis-h{font-weight:700;color:var(--ink)}

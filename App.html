@@ -131,7 +131,7 @@ const T_MAX=3;
 const freshResp=()=>{const r={};for(const id in ITEMS){const it=ITEMS[id];r[id]={choice:null,first:null,multi:new Set(),tries:[],hits:new Set(),missed:new Set(),misses:0,started:false,skipped:false,swap:null,count:null,pick:null,ms:0,mainStart:null,firstMs:null,placed:it.organize==="cmp"?{same:[],frog:[],toad:[]}:[]}}return r};
 const freshW=()=>({frame:[],place:{},checks:0,checked:null,blanks:{b1:null,b2:null,b3:null},bChecks:0,bChecked:null,sel:null});
 const freshT=()=>({turns:[],draft:"",busy:false,err:null,evalRes:null,evalBusy:false,micTip:""});
-const fresh=()=>({pos:0,predB:null,predC:null,resp:freshResp(),rules:null,agree:null,teacher:false,example:false,notes:false,W:freshW(),T:freshT()});
+const fresh=()=>({pos:0,view:null,predB:null,predC:null,resp:freshResp(),rules:null,agree:null,teacher:false,example:false,notes:false,W:freshW(),T:freshT()});
 let S=fresh();
 let PREVIEW_OPEN=false; // 시작 화면의 교사·설계자용 미리 보기를 펼쳐 두었는지
 const R=id=>S.resp[id];
@@ -144,7 +144,11 @@ function screens(){
  if(S.rules&&S.rules.a1)s.push({k:"count",id:9});
  s.push({k:"solve",id:9},{k:"evid",id:9});
  s.push({k:"wFrame"},{k:"wPlace"},{k:"wBlank"},{k:"wDone"},{k:"talk"},{k:"final"});return s}
-const cur=()=>screens()[S.pos];
+// view: 이미 지나온 화면을 다시 볼 때 그 화면의 번호. 다시 보기에서는 답을 바꿀 수 없다.
+const cur=()=>screens()[S.view!==null?S.view:S.pos];
+const REVIEW_K=new Set(["single","trans","pred","solve","evid","org","count","reflectB","wFrame","wPlace","wBlank","wDone"]);
+function prevReview(from){const s=screens();for(let i=from-1;i>=0;i--)if(REVIEW_K.has(s[i].k))return i;return -1}
+function nextReview(from){const s=screens();for(let i=from+1;i<S.pos;i++)if(REVIEW_K.has(s[i].k))return i;return -1}
 const secOf=sc=>sc.k==="final"?"result":sc.k.startsWith("w")?"write":sc.k==="talk"?"talk":"read";
 
 /* ═════════ 읽기 진단 ═════════ */
@@ -225,16 +229,40 @@ function layout(r){
   if(prevKey&&prevKey===r.lkey){m.querySelector('.pane.left').scrollTop=prevScroll;m.querySelector('.pane.right').scrollTop=prevR}m.dataset.lkey=r.lkey||""}
  else{m.innerHTML=`<div class="single"><div class="col">${r.full}</div></div>`;m.dataset.lkey=""}}
 let lastPos=-1;
+const screenFn=k=>({intro:rIntro,single:rSingle,trans:rTrans,pred:rPred,solve:rSolve,evid:rEvid,org:rOrg,count:rCount,reflectB:rReflectB,wFrame:rWFrame,wPlace:rWPlace,wBlank:rWBlank,wDone:rWDone,talk:rTalk,final:rFinal}[k]);
 function render(){
  if(!SES.code){renderCode();return}
  if(REPORT.open){renderReport();return}
- const sc=cur();const fn={intro:rIntro,single:rSingle,trans:rTrans,pred:rPred,solve:rSolve,evid:rEvid,org:rOrg,count:rCount,reflectB:rReflectB,wFrame:rWFrame,wPlace:rWPlace,wBlank:rWBlank,wDone:rWDone,talk:rTalk,final:rFinal}[sc.k];
+ if(S.view!==null){renderReview();return}
+ const sc=cur();const fn=screenFn(sc.k);
  const entering=lastPos!==S.pos;
  if(entering){$('#main').dataset.lkey="";clkScreen(sc);if(sc.k==="final"&&!SES.finishedAt){SES.finishedAt=new Date().toISOString();SES.save="saving"}}
- const r=fn(sc);layout(r);renderTop();bind();renderNote();
+ const r=fn(sc);layout(r);$('#main').classList.remove('review');renderTop();bind();renderNote();addBack();
  if(entering){const ps=document.querySelectorAll('#main .pane, #main .single');ps.forEach(p=>p.scrollTop=0);window.scrollTo({top:0});lastPos=S.pos;
   if(sc.k==="pred"&&sc.set==="C"&&!SES.midSaved){SES.midSaved=true;saveAll("mid")}
   if(sc.k==="final"&&SES.save==="saving")saveAll("final")}}
+
+/* ═════════ 다시 보기 ═════════ */
+// 지나온 화면을 그때 상태 그대로 보여 주고, 조작은 막는다(inert). 시간 재기는 멈춘다.
+function viewAt(i){if(i>=0&&i<S.pos){if(S.view===null)clkPause();S.view=i}else{S.view=null;lastPos=S.pos;clkResume()}render()}
+function lastActions(m){const a=m.querySelectorAll('.pane.right .actions, .single .col .actions');return a.length?a[a.length-1]:null}
+function addBack(){const sc=cur();if(sc.k==="intro")return;const p=prevReview(S.pos);if(p<0)return;
+ const a=lastActions($('#main'));if(!a)return;a.classList.add('has-back');
+ a.insertAdjacentHTML('afterbegin','<button class="btn ghost back" id="back">← 이전</button>');a.querySelector('#back').onclick=()=>viewAt(p)}
+function inertExcept(root,keep){[...root.children].forEach(c=>{if(c===keep)return;if(c.contains(keep))inertExcept(c,keep);else c.inert=true})}
+function renderReview(){
+ const sc=cur();let r;try{r=screenFn(sc.k)(sc)}catch(e){console.warn('다시 보기',e);r={full:'<p class="counter">이 화면은 다시 볼 수 없어요.</p>'}}
+ layout(r);renderTop();renderNote();
+ const m=$('#main');m.classList.add('review');
+ let a=lastActions(m);const host=m.querySelector('.pane.right')||m.querySelector('.single .col');
+ if(!a){a=document.createElement('div');a.className='actions';host.appendChild(a)}
+ m.querySelectorAll('.pane, .single .col').forEach(pane=>inertExcept(pane,a));
+ const p=prevReview(S.view),n=nextReview(S.view);
+ a.className='actions review-bar';
+ a.innerHTML=`<span class="counter">다시 보기 · 답은 바꿀 수 없어요</span><span class="rv-nav">${p>=0?'<button class="btn ghost" id="rvPrev">← 이전</button>':''}${n>=0?'<button class="btn ghost" id="rvNext">다음 →</button>':''}<button class="btn" id="rvNow">지금 문항으로</button></span>`;
+ const b=(id,f)=>{const e=a.querySelector(id);if(e)e.onclick=f};
+ b('#rvPrev',()=>viewAt(p));b('#rvNext',()=>viewAt(n));b('#rvNow',()=>viewAt(-1));
+ m.querySelectorAll('.pane, .single').forEach(x=>x.scrollTop=0);window.scrollTo({top:0})}
 
 /* ═════════ 참여 코드 ═════════ */
 const CODE_UI={val:"",busy:false,err:""};
@@ -262,7 +290,7 @@ window.addEventListener('beforeunload',e=>{if(SES.code&&SES.save!=="saved"){e.pr
 const CLK={id:null,t0:null};
 const tnow=()=>performance.now();
 function clkPause(){if(CLK.id&&CLK.t0!==null)R(CLK.id).ms+=tnow()-CLK.t0;CLK.t0=null}
-function clkResume(){if(CLK.id&&CLK.t0===null&&document.visibilityState==="visible")CLK.t0=tnow()}
+function clkResume(){if(S.view!==null)return;if(CLK.id&&CLK.t0===null&&document.visibilityState==="visible")CLK.t0=tnow()}
 function activeMs(id){return R(id).ms+(CLK.id===id&&CLK.t0!==null?tnow()-CLK.t0:0)}
 function clkScreen(sc){clkPause();CLK.id=sc.id||null;
  if(CLK.id&&(sc.k==="single"||sc.k==="solve")&&R(CLK.id).mainStart===null)R(CLK.id).mainStart=R(CLK.id).ms;
@@ -295,7 +323,7 @@ function saveAll(stage){const p=payload(stage);const sid=SES.sid;
 
 /* ═════════ 우리 반 리포트 (관리자 화면) ═════════ */
 // 관리자 코드로 들어왔을 때만 열린다. 서버의 classReport가 시트 기록을 그대로 주고, 집계는 여기서 한다.
-const REPORT={open:false,busy:false,err:"",data:null,withTest:false};
+const REPORT={open:false,busy:false,err:"",data:null,withTest:false,saving:false};
 function openReport(){REPORT.open=true;if(!REPORT.data)loadReport();else render()}
 function loadReport(){REPORT.busy=true;REPORT.err="";render();
  server("classReport",{code:SES.code,includeTest:REPORT.withTest}).then(r=>{if(!r||!r.ok)throw new Error(r&&r.error||"failed");REPORT.data=r})
@@ -350,7 +378,18 @@ function reportStats(D){
   .sort((a,b)=>b.n-a.n||b.key.split("1").length-a.key.split("1").length||a.key.localeCompare(b.key));
  const dists=base.map(s=>({code:s.code,d:num(s.dist)})).filter(x=>x.d!==null);
  const fit={n:dists.length,d0:dists.filter(x=>x.d===0).length,d1:dists.filter(x=>x.d===1).length,d2:dists.filter(x=>x.d>=2)};
- return {ss,fin,base,attrs,items,state,firstOkOf,median,qItems,profiles,fit,misFree:Object.entries(misFree).sort((a,b)=>b[1]-a[1]),
+ // ── 기술 통계: 읽기 첫 시도 정답(끝까지 마친 사람 기준)
+ const ids9=Object.keys(ITEMS).map(Number);
+ const scores=base.map(s=>ids9.filter(id=>firstOkOf(s,id)===1).length);
+ const sorted=[...scores].sort((a,b)=>a-b);const nS=sorted.length;
+ const mean=nS?scores.reduce((a,b)=>a+b,0)/nS:null;
+ const sd=nS>1?Math.sqrt(scores.reduce((a,x)=>a+(x-mean)**2,0)/(nS-1)):null;
+ const med=nS?(nS%2?sorted[(nS-1)/2]:(sorted[nS/2-1]+sorted[nS/2])/2):null;
+ const hist=Array.from({length:ids9.length+1},(_,k)=>scores.filter(x=>x===k).length);
+ const setRate=["A","B","C"].map(set=>{let ok=0,n=0;base.forEach(s=>ids9.filter(id=>ITEMS[id].set===set).forEach(id=>{const x=firstOkOf(s,id);if(x!==null){n++;ok+=x}}));return {set,ok,n,ids:ids9.filter(id=>ITEMS[id].set===set)}});
+ let okAll=0,nAll=0;base.forEach(s=>ids9.forEach(id=>{const x=firstOkOf(s,id);if(x!==null){nAll++;okAll+=x}}));
+ const desc={n:nS,mean,sd,med,min:nS?sorted[0]:null,max:nS?sorted[nS-1]:null,hist,setRate,okAll,nAll,max9:ids9.length};
+ return {ss,fin,base,attrs,items,state,firstOkOf,median,qItems,desc,profiles,fit,misFree:Object.entries(misFree).sort((a,b)=>b[1]-a[1]),
   mis:Object.entries(mis).sort((a,b)=>b[1]-a[1]),rules,calibB:calib("predB",[5,6,7]),calibC:calib("predC",[8,9]),
   agree:[0,1,2].map(i=>agreeN.filter(s=>num(s.agree)===i).length),agreeN:agreeN.length,
   W:{n:W.length,frameFirst:W.filter(w=>String(w.frame_tries||"").split(",")[0]==="table").length,place:avg(W.map(w=>w.place_checks)),blank:avg(W.map(w=>w.blank_checks))},
@@ -374,7 +413,11 @@ function reportBody(R){
  const qRows=R.qItems.map(g=>`<tr><td>${g.id}번 <small>${ITEMS[g.id].set}</small></td>${g.q.map(q=>`<td class="qc">${q?'●':''}</td>`).join('')}
   <td>${pctC(g.ok,g.n)}${g.top?`<br><small>많이 고른 오답 ${esc(g.top[0])}</small>`:''}</td><td>${pctC(g.ok1,g.n1)}</td><td>${pctC(g.ok0,g.n0)}</td>
   <td><span class="gap">${g.gap===null?'—':g.gap.toFixed(2)}</span><span class="meter"><i style="width:${g.gap>0?g.gap*100:0}%"></i></span></td><td class="num">${g.n?`${g.miss}명`:'—'}</td><td>${g.n?verdict(g):''}</td></tr>`).join('');
- const F=R.fit;
+ const F=R.fit;const E=R.desc;const hMax=Math.max(1,...E.hist);
+ const SETN={A:"진단",B:"형성",C:"총괄"};
+ const setRows=E.setRate.map(x=>barRow(`세트 ${x.set} <small>${SETN[x.set]} · ${x.ids[0]}~${x.ids[x.ids.length-1]}번</small>`,x.ok,x.n,x.n?`${pctOf(x.ok,x.n)} (${x.ok}/${x.n})`:'응답 없음')).join('');
+ const itemRows=R.qItems.map(g=>barRow(`${g.id}번 <small>세트 ${ITEMS[g.id].set}</small>`,g.ok,g.n,g.n?`${pctOf(g.ok,g.n)} (${g.ok}/${g.n})`:'응답 없음')).join('');
+ const histHTML=`<div class="hist" role="img" aria-label="첫 시도 정답 수 분포: ${E.hist.map((c,k)=>c?`${k}개 ${c}명`:'').filter(Boolean).join(', ')}">${E.hist.map((c,k)=>`<div class="hcol" title="${k}개 맞힘: ${c}명"><span class="hn">${c?c+'명':''}</span><span class="hbar"><i style="height:${c/hMax*100}%"></i></span><span class="hk">${k}</span></div>`).join('')}</div>`;
  const ruleRows=R.rules.map(r=>barRow(r.t,r.n,r.of,r.of?`${r.n}/${r.of}명`:'—')).join('');
  const calTable=(rows,title)=>`<div class="tbl"><table><thead><tr><th>${title}</th><th>인원</th><th>첫 시도에 맞힌 문항(평균)</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.t}</td><td>${r.n}명</td><td>${r.avg===null?'—':`${fmtNum(r.avg,1)} / ${r.max}`}</td></tr>`).join('')}</tbody></table></div>`;
  const sigMax=R.T.sig.length?R.T.sig[0][1]:0;
@@ -391,6 +434,15 @@ function reportBody(R){
   <div class="tile"><small>끝까지 마침</small><strong>${R.fin.length}</strong><span>명</span></div>
   <div class="tile"><small>걸린 시간 (가운데 값)</small><strong>${R.median===null?'—':fmtNum(R.median)}</strong><span>${R.median===null?'':'분'}</span></div>
   <div class="tile"><small>결과가 ‘비슷해요’</small><strong>${R.agree[0]}</strong><span>/ ${R.agreeN}명</span></div></div>
+ <div class="rsec"><h3>한눈에 보기</h3><span>읽기 첫 시도 정답 (${E.n}명 기준)</span></div>
+ <div class="tiles">
+  <div class="tile"><small>우리 반 정답률</small><strong>${E.nAll?Math.round(E.okAll/E.nAll*100):'—'}</strong><span>${E.nAll?`% · ${E.okAll}/${E.nAll}`:''}</span></div>
+  <div class="tile"><small>평균 (표준편차)</small><strong>${fmtNum(E.mean,1)}</strong><span>/ ${E.max9}개${E.sd===null?'':` (${fmtNum(E.sd,1)})`}</span></div>
+  <div class="tile"><small>가운데 값</small><strong>${fmtNum(E.med,1)}</strong><span>/ ${E.max9}개</span></div>
+  <div class="tile"><small>가장 높음 · 낮음</small><strong>${E.max===null?'—':`${E.max} · ${E.min}`}</strong><span>${E.max===null?'':`/ ${E.max9}개`}</span></div></div>
+ <p class="rnote rlab">맞힌 문항 수 분포 (0~${E.max9}개)</p>${histHTML}
+ <p class="rnote rlab">세트별 정답률</p>${setRows}
+ <p class="rnote rlab">문항별 정답률</p>${itemRows}
  <div class="rsec"><h3>진단</h3><span>네 가지 힘의 상태</span></div>
  <p class="rnote">${R.fin.length?`끝까지 마친 ${R.fin.length}명의 최종 진단(1~9번) 기준`:`아직 마친 사람이 없어 중간 진단(1~7번) 기준`}이에요. ○는 재는 문항이 모자라거나 두 조합 사이에서 갈리지 않은 경우예요.</p>
  ${legend}${attrRows}
@@ -433,10 +485,27 @@ function renderReport(){
  $('#main').innerHTML=`<div class="single"><div class="col report"><div class="eyebrow">관리자 화면</div><h2>우리 반 리포트</h2>
   <div class="rep-tools"><span class="counter">${when}${REPORT.err&&D?` · ${REPORT.err}`:''}</span>
   <label class="rep-check"><input type="checkbox" id="repTest" ${REPORT.withTest?'checked':''}> 예시 기록도 보기</label>
-  <button class="btn ghost" id="repReload" ${REPORT.busy?'disabled':''}>${REPORT.busy?'불러오는 중…':'새로 고침'}</button></div>${body}</div></div>`;
+  <button class="btn ghost" id="repReload" ${REPORT.busy?'disabled':''}>${REPORT.busy?'불러오는 중…':'새로 고침'}</button>
+  ${D&&D.sessions.length?`<button class="btn ghost" id="repPng" ${REPORT.saving?'disabled':''}>${REPORT.saving?'만드는 중…':'PNG로 저장'}</button><button class="btn ghost" id="repPdf">PDF로 저장</button>`:''}</div>${body}</div></div>`;
  $('#repBack').onclick=()=>{REPORT.open=false;render()};
  $('#repReload').onclick=loadReport;
- $('#repTest').onchange=e=>{REPORT.withTest=e.target.checked;loadReport()}}
+ $('#repTest').onchange=e=>{REPORT.withTest=e.target.checked;loadReport()};
+ const png=$('#repPng');if(png)png.onclick=saveReportPng;
+ const pdf=$('#repPdf');if(pdf)pdf.onclick=()=>window.print()}
+// 리포트를 긴 PNG 한 장으로 내려받는다. html2canvas는 처음 누를 때만 불러온다.
+const H2C_URL="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+function loadH2C(){return window.html2canvas?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=H2C_URL;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`};
+async function saveReportPng(){if(REPORT.saving)return;REPORT.saving=true;renderReport();
+ try{await loadH2C();if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+  const el=$('#main .col.report');const bg=getComputedStyle(document.body).backgroundColor;
+  const canvas=await html2canvas(el,{backgroundColor:bg,scale:1.5,windowWidth:1100,useCORS:true,logging:false,
+   onclone:doc=>{doc.documentElement.classList.add('capture');const t=doc.querySelector('.rep-tools');if(t)t.querySelectorAll('button,label').forEach(x=>x.remove())}});
+  const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`class-report-${stamp()}.png`;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+ catch(e){console.warn('PNG 저장',e);REPORT.err="PNG를 만들지 못했어요. ‘PDF로 저장’을 써 보세요."}
+ REPORT.saving=false;if(REPORT.open)renderReport()}
 
 /* ═════════ 읽기 화면 ═════════ */
 function rIntro(){return {full:`<div class="eyebrow">5학년 1학기 4단원 · 대상을 설명해요</div><h2>설명하는 글의 구조 파악하기</h2>
