@@ -147,7 +147,7 @@ function screens(){
 // view: 이미 지나온 화면을 다시 볼 때 그 화면의 번호. 다시 보기에서는 답을 바꿀 수 없다.
 const cur=()=>screens()[S.view!==null?S.view:S.pos];
 const REVIEW_K=new Set(["single","trans","pred","solve","evid","org","count","reflectB","wFrame","wPlace","wBlank","wDone"]);
-function prevReview(from){const s=screens();for(let i=from-1;i>=0;i--)if(REVIEW_K.has(s[i].k))return i;return -1}
+function prevReview(from){const s=screens();for(let i=from-1;i>=0;i-=1)if(REVIEW_K.has(s[i].k))return i;return -1}
 function nextReview(from){const s=screens();for(let i=from+1;i<S.pos;i++)if(REVIEW_K.has(s[i].k))return i;return -1}
 const secOf=sc=>sc.k==="final"?"result":sc.k.startsWith("w")?"write":sc.k==="talk"?"talk":"read";
 
@@ -664,7 +664,7 @@ function rWBlank(){const W=S.W;const used=Object.values(W.blanks).filter(Boolean
  <div class="actions"><span class="counter">채운 빈칸 ${used.length}/3${W.bChecks?` · 확인 ${W.bChecks}번`:''}</span>${ok?`<button class="btn" id="next">${nextLabel()}</button>`:`<button class="btn" id="bcheck" ${used.length===3?'':'disabled'}>확인하기</button>`}</div>`}}
 
 function rWDone(){return {full:`<div class="eyebrow">쓰기 ④ 완성</div><h2>내가 완성한 글이에요</h2><p class="lead">노랗게 표시한 말이 내가 넣은 이어 주는 말이에요. 이 글을 바탕으로 이제 말로 설명해 봐요.</p>
- <div class="passage" style="max-width:none;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:22px 26px">${essayHTML(true)}</div>
+ <div class="passage essay-box">${essayHTML(true)}</div>
  <div class="actions"><span class="counter">틀 고르기 ${S.W.frame.length}번 · 문장 확인 ${S.W.checks}번 · 이어 주는 말 확인 ${S.W.bChecks}번</span><button class="btn" id="next">${nextLabel()}</button></div>`}}
 
 /* ═════════ 말하기 화면 ═════════ */
