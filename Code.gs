@@ -153,6 +153,8 @@ function checkSetup() {
     if (c.indexOf(w.has) < 0) bad.push('최신 버전이 아님');
     if (c.length < w.size * 0.9) bad.push('길이 ' + c.length + '자, 기대 ' + w.size + '자 안팎(덜 붙여 넣었을 수 있음)');
     if ((c.match(/<!DOCTYPE/gi) || []).length > 1) bad.push('편집기 기본 틀이 남아 있음(전부 지우고 붙여 넣기)');
+    const dash = (c.match(/[\u2013\u2014](?=[a-z(])/g) || []).length;
+    if (dash) bad.push('하이픈 두 개(--)가 긴 줄표(—)로 바뀐 곳 ' + dash + '군데: 붙여 넣을 때 ‘스마트 대시’가 켜져 있었을 수 있음');
     out.push((bad.length ? '✗ ' : '✓ ') + n + '.html ' + c.length + '자' + (bad.length ? ' — ' + bad.join(', ') : ''));
   });
   out.push(prop('SHEET_ID') ? '✓ SHEET_ID 있음' : '✗ 스크립트 속성 SHEET_ID가 없습니다');
