@@ -387,6 +387,113 @@ function callGemini(o) {
   return { text: text };
 }
 
+/* ═════════ 예시 기록 (편집기에서 직접 실행) ═════════ */
+// 리포트를 미리 보려고 가짜 참여자 10명의 기록을 시트에 넣는다. test=TRUE라서 리포트에서 ‘예시 기록도 보기’를 켜야 보인다.
+// sid가 sample- 로 시작하므로 clearSampleData()로 언제든 지울 수 있다. 다시 실행하면 지우고 새로 넣는다.
+const SAMPLE_Q = { 1: [1, 0, 0, 0], 2: [0, 1, 0, 0], 3: [0, 0, 1, 0], 4: [0, 0, 0, 1], 5: [1, 1, 0, 0], 6: [0, 0, 1, 1], 7: [1, 0, 0, 1], 8: [0, 0, 1, 1], 9: [1, 1, 1, 0] };
+const SAMPLE_MIS = {
+  5: [['M5', 0], ['M1', 0], ['M2', null]], 6: [['A1 오류', 0], ['A4 오류', 3], ['M2', null]],
+  7: [['A1 오류', 0], ['M3', 3], ['M2', null]], 8: [['A1 오류', 0], ['M4', 3], ['M2', null]],
+  9: [['A1 오류', 0], ['A3 미반영', 2], ['M1', 0], ['M2', null]]
+};
+
+function addSampleData() {
+  clearSampleData();
+  let seed = 20261013;
+  const r = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  // [코드, 실제 속성 조합(A1~A4), 끝까지 마쳤는지]
+  const people = [['SMP01', '1111', 1], ['SMP02', '1111', 1], ['SMP03', '1111', 1], ['SMP04', '1110', 1], ['SMP05', '1110', 1],
+                  ['SMP06', '1110', 1], ['SMP07', '1010', 1], ['SMP08', '1100', 1], ['SMP09', '0010', 1], ['SMP10', '1111', 0]];
+  const slip = { 8: 0.3 }, guess = { 7: 0.5 };
+  const rows = { sessions: [], items: [], writing: [], talk: [] };
+  const day = new Date(); day.setHours(14, 0, 0, 0);
+  people.forEach(([code, truth, fin], n) => {
+    const sid = 'sample-' + (n + 1);
+    const al = truth.split('').map(Number);
+    const ids = fin ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : [1, 2, 3, 4, 5, 6, 7];
+    const X = {}, ev = [];
+    ids.forEach(id => {
+      const eta = SAMPLE_Q[id].every((q, k) => !q || al[k]) ? 1 : 0;
+      const ok = eta ? r() > (slip[id] || 0.08) : r() < (guess[id] || 0.12);
+      X[id] = ok ? 1 : 0;
+      let mis = '';
+      if (!ok && SAMPLE_MIS[id]) {
+        const fit = SAMPLE_MIS[id].filter(m => m[1] !== null && !al[m[1]]);
+        const pool = fit.length && r() < 0.8 ? fit : SAMPLE_MIS[id];
+        const m = pool[Math.floor(r() * pool.length)];
+        mis = m[0]; if (m[1] !== null) ev.push(m[1]);
+      }
+      rows.items.push({ code: code, item: id, set: id < 5 ? 'A' : id < 8 ? 'B' : 'C', first_ok: !!ok, tries: '', mis_code: mis,
+        first_ms: Math.round(8000 + r() * 30000), total_ms: Math.round(20000 + r() * 90000), sid: sid });
+    });
+    const d = sampleClassify(X, ev);
+    const A = d.alpha;
+    const start = new Date(day.getTime() + n * 90000);
+    rows.sessions.push({ code: code, test: true, started_at: start, finished_at: fin ? new Date(start.getTime() + (14 + r() * 12) * 60000) : '',
+      predB: Math.floor(r() * 3), predC: Math.floor(r() * 3), agree: fin ? Math.floor(r() * 2) : '',
+      rule_all: A.every(x => x) && !d.amb.length, rule_a4: A[3] === 0, rule_a1: A[0] === 0, rule_over: r() < 0.15,
+      A1: A[0], A2: A[1], A3: A[2], A4: A[3], amb: d.amb.join(','), dist: d.dist, stage: fin ? 'final' : 'mid', sid: sid });
+    if (fin) {
+      rows.writing.push({ code: code, frame_tries: r() < 0.8 ? 'table' : 'seq1,table', place_checks: 1 + Math.floor(r() * 3), blank_checks: 1 + Math.floor(r() * 2), sid: sid });
+      const same = r() < 0.85, diff = r() < 0.7;
+      rows.talk.push({ code: code, turns_n: 3, same: same, diff: diff, signals: [same ? '둘 다' : '', diff ? '반면에' : '', r() < 0.4 ? '그러나' : ''].filter(Boolean).join(','), eval_source: 'local', sid: sid });
+    }
+  });
+  const ss = book();
+  Object.keys(rows).forEach(name => {
+    const sh = ss.getSheetByName(name);
+    if (!sh) throw new Error('탭이 없습니다: ' + name + ' (setup()을 먼저 실행하세요)');
+    const head = TABS[name];
+    const vals = rows[name].map(o => head.map(h => cell(o[h])));
+    if (vals.length) sh.getRange(sh.getLastRow() + 1, 1, vals.length, head.length).setValues(vals);
+  });
+  console.log('예시 기록을 넣었어요: 참여자 ' + people.length + '명. 리포트에서 ‘예시 기록도 보기’를 켜면 보여요.');
+}
+
+// 앱의 읽기 진단과 같은 방법: 이상 응답과 가장 가까운 속성 조합, 같으면 오답 근거로 가르고, 그래도 갈리면 판단 보류.
+function sampleClassify(X, ev) {
+  const all = [];
+  for (let p = 0; p < 16; p++) {
+    const al = [(p >> 3) & 1, (p >> 2) & 1, (p >> 1) & 1, p & 1];
+    let d = 0;
+    Object.keys(X).forEach(id => { const eta = SAMPLE_Q[id].every((q, k) => !q || al[k]) ? 1 : 0; d += Math.abs(X[id] - eta); });
+    all.push({ al: al, d: d, cons: ev.filter(a => al[a] === 0).length });
+  }
+  const minD = Math.min.apply(null, all.map(x => x.d));
+  let tied = all.filter(x => x.d === minD);
+  const maxC = Math.max.apply(null, tied.map(x => x.cons));
+  tied = tied.filter(x => x.cons === maxC);
+  const amb = [];
+  [0, 1, 2, 3].forEach(k => {
+    const split = new Set(tied.map(t => t.al[k])).size > 1;
+    const few = Object.keys(X).filter(id => SAMPLE_Q[id][k]).length < 3;
+    if (split || few) amb.push('A' + (k + 1));
+  });
+  const alpha = [0, 1, 2, 3].map(k => tied.filter(t => t.al[k]).length * 2 >= tied.length ? 1 : 0);
+  return { alpha: alpha, amb: amb, dist: minD };
+}
+
+// addSampleData가 넣은 줄(sid가 sample- 로 시작)만 지운다.
+function clearSampleData() {
+  const ss = book();
+  let n = 0;
+  Object.keys(TABS).forEach(name => {
+    const sh = ss.getSheetByName(name);
+    if (!sh || sh.getLastRow() < 2) return;
+    const col = TABS[name].indexOf('sid') + 1;
+    const ids = sh.getRange(2, col, sh.getLastRow() - 1, 1).getValues();
+    for (let i = ids.length - 1; i >= 0; i -= 1) {
+      if (String(ids[i][0]).indexOf('sample-') !== 0) continue;
+      let j = i;
+      while (j - 1 >= 0 && String(ids[j - 1][0]).indexOf('sample-') === 0) j -= 1;
+      sh.deleteRows(j + 2, i - j + 1);
+      n += i - j + 1;
+      i = j;
+    }
+  });
+  console.log('예시 기록 ' + n + '줄을 지웠어요.');
+}
+
 /* ═════════ 우리 반 리포트 (관리자 화면) ═════════ */
 // 시트의 기록을 그대로 돌려준다. 집계는 화면에서 한다. 관리자 코드로 들어왔을 때만 읽을 수 있다.
 // 말하기 원문(transcript)은 보내지 않는다.
