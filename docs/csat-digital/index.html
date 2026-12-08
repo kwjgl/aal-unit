@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>국어 영역 디지털 문항</title>
+<meta name="claude:search" content="수능 국어 독서 영역 대체 문항의 디지털형 시안으로, 컴퓨터 기반 시험(CBT) 화면처럼 왼쪽에 지문, 오른쪽에 문항이 놓인다. 응시자는 기능 카드를 끌어다 글의 구조도를 완성하고 문단 사이 관계 화살표를 긋고, 보기 문장을 그 자리에서 고쳐 쓰고, AI 요약의 오류를 표시해 근거 문단과 연결한다. 제출하면 자동 채점, 반자동 채점 결과와 응답 과정 기록이 표시된다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;500;700;800&family=Nanum+Myeongjo:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 시험장처럼 조용하고 정확하게. 설명보다 조작이 먼저.
+   IDEA: 컴퓨터 기반 수능(CBT) 응시 화면. 지면 문제지의 명조 본문과 OMR 답안지의 붉은 인쇄색을 화면으로 옮긴다.
+   PICTURE: 지문과 문항이 나란히 놓인 응시 화면 자체. 카드, 화살표, 형광펜 표시가 조작의 흔적이 된다.
+   COLOUR and TYPE: 흰 종이와 검정, OMR 적색 하나, 근거 표시용 형광 노랑. 본문 Nanum Myeongjo, 화면 요소 Gothic A1.
+   LAYOUT: 위 띠에 영역명, 시계, 문항 번호. 아래는 지문 | 문항 2분할, 좁은 화면에서는 지문/문항 전환. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f2ef,#0f0f10);--paper:light-dark(#ffffff,#18181a);--ink:light-dark(#111111,#ededed);--sub:light-dark(#555555,#a8a8a8);
+--line:light-dark(#d9d7d2,#333336);--strong:light-dark(#111111,#d9d9d9);--omr:light-dark(#c8102e,#ff5a6e);--omrbg:light-dark(#fbe9ec,#3a1a20);
+--hl:light-dark(#fff27a,#6b5f00);--hlink:light-dark(#7a6a00,#ffe866);--soft:light-dark(#f6f5f2,#222225)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Gothic A1',system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--omr);outline-offset:2px}
+.serif{font-family:'Nanum Myeongjo',serif}
+
+.top{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:2px solid var(--strong);display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px max(3vw,14px)}
+.top h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.top .k{font-size:13px;color:var(--sub);font-weight:500}
+.clock{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700;font-size:18px;white-space:nowrap}
+.clock.late{color:var(--omr)}
+.nav{display:flex;gap:6px}
+.nav button{width:44px;height:44px;border:1.5px solid var(--strong);background:var(--paper);font-weight:800;font-size:17px;border-radius:50%}
+.nav button.on{background:var(--strong);color:var(--paper)}
+.nav button.done:not(.on){border-color:var(--omr);color:var(--omr)}
+.submit{height:44px;padding:0 18px;border:0;background:var(--omr);color:#fff;font-weight:700;border-radius:4px}
+
+.mswitch{display:none}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;height:calc(100vh - 68px);min-height:560px}
+.pane{overflow-y:auto;padding:28px clamp(16px,3vw,44px) 60px;background:var(--paper)}
+.pane.left{border-right:1px solid var(--line)}
+.dir{font-weight:700;font-size:15px;margin:0 0 12px}
+.passage{border:1px solid var(--strong);padding:18px 20px}
+.passage p{font-family:'Nanum Myeongjo',serif;font-size:17px;line-height:1.95;text-align:justify;text-indent:1em;margin:0;padding:2px 4px;border-radius:3px;position:relative;transition:background .2s}
+.passage .pn{font-family:'Gothic A1';font-weight:700;font-size:14px}
+.passage p.mark{background:var(--hl)}
+.passage p .tag{display:inline-block;text-indent:0;font-family:'Gothic A1';font-size:12px;font-weight:700;border:1px solid var(--hlink);color:var(--hlink);border-radius:3px;padding:0 4px;margin-left:4px;line-height:1.5}
+.linking .passage p{cursor:pointer;outline:1px dashed var(--omr);outline-offset:-1px;margin:3px 0}
+.linking .passage p:hover{background:var(--omrbg)}
+.linkbar{display:none;position:sticky;top:-28px;z-index:2;background:var(--omr);color:#fff;padding:8px 12px;margin:-28px -4px 12px;font-weight:700;font-size:14px;align-items:center;gap:10px}
+.linking .linkbar{display:flex}
+.linkbar button{margin-left:auto;background:#fff;color:var(--omr);border:0;border-radius:3px;padding:4px 10px;font-weight:700;min-height:32px}
+
+.stem{font-family:'Nanum Myeongjo',serif;font-size:17px;line-height:1.85;padding-left:1.6em;text-indent:-1.6em;margin:0 0 18px}
+.stem .no{font-family:'Gothic A1';font-weight:800;font-size:19px}
+.how{font-size:14px;color:var(--sub);margin:-6px 0 16px;padding:8px 12px;background:var(--soft);border-radius:4px}
+.item{display:none}.item.on{display:block}
+
+/* 1번 */
+.pool{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:12px;border:1px dashed var(--line);border-radius:6px;min-height:64px}
+.card{font-family:'Nanum Myeongjo',serif;font-size:15px;line-height:1.45;border:1.5px solid var(--strong);background:var(--paper);border-radius:5px;padding:8px 10px;text-align:left;max-width:100%;min-height:44px;touch-action:none}
+.card b{font-family:'Gothic A1';margin-right:4px}
+.card.pick{background:var(--strong);color:var(--paper)}
+.card[draggable=true]{cursor:grab}
+.map{position:relative;padding-left:64px}
+.map svg{position:absolute;left:0;top:0;width:64px;height:100%;overflow:visible;pointer-events:none}
+.row{display:grid;grid-template-columns:44px minmax(0,1.1fr) minmax(0,1.4fr);gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0;position:relative}
+.row:last-child{border-bottom:1px solid var(--line)}
+.row .dot{position:absolute;left:-46px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:2px solid var(--strong);background:var(--paper);font-size:11px;font-weight:800;display:grid;place-items:center;padding:0}
+.row .dot.src{background:var(--omr);border-color:var(--omr);color:#fff}
+.row .p{font-weight:800;text-align:center}
+.slot{min-height:52px;border:1.5px dashed var(--sub);border-radius:5px;display:flex;align-items:center;padding:4px 8px;font-size:14px;color:var(--sub);background:transparent;text-align:left;width:100%}
+.slot.full{border-style:solid;border-color:var(--strong);color:var(--ink);font-family:'Nanum Myeongjo',serif;font-size:14.5px;line-height:1.4}
+.slot.over,.slot.ready{border-color:var(--omr);background:var(--omrbg)}
+.row .sum{font-family:'Nanum Myeongjo',serif;font-size:14.5px;line-height:1.5}
+.blank{width:7.5em;border:0;border-bottom:2px solid var(--strong);background:transparent;font-size:16px;padding:2px 4px;text-align:center;font-family:'Nanum Myeongjo',serif}
+.rels{margin-top:16px;font-size:14px}
+.rels h3,.sub3{font-size:15px;margin:22px 0 8px;font-weight:700}
+.rel{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)}
+.rel select{min-height:40px;border:1px solid var(--line);background:var(--paper);border-radius:4px;padding:0 6px;font-size:15px}
+.x{border:1px solid var(--line);background:var(--paper);border-radius:4px;min-height:36px;padding:0 10px;font-size:13px}
+.empty{color:var(--sub);font-size:14px}
+
+/* 2번 */
+.bogi{position:relative;border:1px solid var(--strong);padding:24px 18px 14px;margin:8px 0 18px}
+.bogi .lab{position:absolute;top:-.8em;left:50%;transform:translateX(-50%);background:var(--paper);padding:0 8px;font-family:'Nanum Myeongjo',serif;letter-spacing:.25em;white-space:nowrap}
+.bogi .ttl{text-align:center;font-weight:700;font-size:15px;margin:0 0 6px}
+.bogi .txt{font-family:'Nanum Myeongjo',serif;font-size:16px;line-height:1.95;text-align:justify;text-indent:1em;margin:0}
+.u{text-decoration:underline;text-underline-offset:4px}
+.opt{display:flex;gap:10px;width:100%;text-align:left;border:1px solid transparent;background:none;padding:10px 10px;border-radius:5px;font-family:'Nanum Myeongjo',serif;font-size:16px;line-height:1.7;min-height:44px}
+.opt:hover{border-color:var(--line)}
+.opt .c{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--strong);display:grid;place-items:center;font-family:'Gothic A1';font-weight:700;font-size:14px;margin-top:1px}
+.opt.on{background:var(--omrbg);border-color:var(--omr)}
+.opt.on .c{background:var(--omr);border-color:var(--omr);color:#fff}
+
+/* 3번 */
+.sent{cursor:pointer;border-radius:3px;padding:1px 0}
+.sent:hover{background:var(--omrbg)}
+.edit{display:block;margin:8px 0;text-indent:0;border:2px solid var(--omr);border-radius:5px;padding:8px 10px;background:var(--omrbg)}
+.edit textarea{width:100%;border:0;background:transparent;font-family:'Nanum Myeongjo',serif;font-size:16px;line-height:1.75;resize:vertical;min-height:84px}
+.edit .bar{display:flex;gap:8px;align-items:center;font-size:13px;font-family:'Gothic A1';color:var(--omr);font-weight:700}
+.edit .bar button{margin-left:auto}
+.count{font-size:14px;color:var(--sub)}
+
+/* 4번 */
+.chat{border:1.5px solid var(--strong);border-radius:10px;overflow:hidden;margin:6px 0 10px}
+.chat .hd{background:var(--soft);border-bottom:1px solid var(--line);padding:8px 14px;font-size:13px;font-weight:700}
+.chat .q{display:flex;justify-content:flex-end;padding:12px 14px 4px}
+.chat .q span{background:var(--soft);border-radius:14px 14px 2px 14px;padding:6px 12px;font-size:15px}
+.chat .a{padding:6px 14px 14px}
+.box{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--paper);border-radius:6px;padding:10px 12px;margin:8px 0 0;font-family:'Nanum Myeongjo',serif;font-size:16px;line-height:1.7;min-height:44px}
+.box.flag{border-color:var(--omr);box-shadow:inset 4px 0 0 var(--omr)}
+.box .st{float:right;font-family:'Gothic A1';font-size:12px;font-weight:700;color:var(--sub);margin-left:8px}
+.box.flag .st{color:var(--omr)}
+.fix{border:1.5px solid var(--omr);border-top:0;border-radius:0 0 6px 6px;padding:10px 12px;margin-top:-2px;background:var(--omrbg)}
+.fix textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:4px;background:var(--paper);padding:8px;font-family:'Nanum Myeongjo',serif;font-size:16px;line-height:1.6;resize:vertical}
+.fix .ev{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;flex-wrap:wrap}
+.btn{min-height:40px;border:1.5px solid var(--strong);background:var(--paper);border-radius:4px;padding:0 12px;font-weight:700;font-size:14px}
+.chip{font-weight:700;background:var(--hl);color:#111;border-radius:3px;padding:2px 8px}
+
+/* 결과 */
+.result{display:none;max-width:1040px;margin:0 auto;padding:32px max(4vw,16px) 80px}
+.result.on{display:block}
+.result h2{font-size:clamp(26px,3vw,36px);margin:0 0 6px;line-height:1.15;letter-spacing:-.02em}
+.total{font-size:clamp(44px,6vw,72px);font-weight:800;line-height:1;margin:18px 0 4px;color:var(--omr)}
+.total small{font-size:.4em;color:var(--sub);font-weight:700}
+.note{font-size:14px;color:var(--sub)}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--paper)}
+th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--sub);font-weight:700;border-bottom:2px solid var(--strong)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag2{display:inline-block;font-size:12px;font-weight:700;border:1px solid var(--sub);color:var(--sub);border-radius:3px;padding:0 5px;white-space:nowrap}
+.tag2.auto{border-color:var(--ink);color:var(--ink)}
+.ok{color:light-dark(#1b6b35,#6fdc92);font-weight:700}.no{color:var(--omr);font-weight:700}
+.sec{margin-top:34px}
+.back{margin-top:24px}
+@media(max-width:900px){
+ .main{display:block;height:auto}
+ .mswitch{display:flex;gap:0;padding:8px max(3vw,14px);background:var(--paper);border-bottom:1px solid var(--line);position:sticky;top:var(--toph,64px);z-index:4}
+ .mswitch button{flex:1;min-height:44px;border:1.5px solid var(--strong);background:var(--paper);font-weight:700}
+ .mswitch button.on{background:var(--strong);color:var(--paper)}
+ .pane{display:none;border:0;overflow:visible;padding-top:20px}.pane.show{display:block}
+ .linkbar{top:var(--sw,116px);margin:0 -4px 12px}
+}
+@media(max-width:600px){
+ .top h1{font-size:19px}.top .k{display:none}
+ .map{padding-left:44px}.map svg{width:44px}.row .dot{left:-38px;width:26px;height:26px}
+ .row{grid-template-columns:34px minmax(0,1fr)}.row .sum{grid-column:2}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--sub);font-size:13px}.stack td:empty{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top" id="top">
+  <div><h1>국어 영역</h1><div class="k">독서 [1～4] 디지털형 시안 · 권장 시간 20분</div></div>
+  <div class="clock" id="clock" aria-live="off">20:00</div>
+  <nav class="nav" id="nav" aria-label="문항 이동"></nav>
+  <button class="submit" id="submit">답안 제출</button>
+</header>
+<div class="mswitch" id="msw"><button data-p="left">지문</button><button data-p="right" class="on">문항</button></div>
+
+<main class="main" id="main">
+  <section class="pane left" id="left">
+    <div class="linkbar" id="linkbar"><span id="linkmsg">근거가 되는 문단을 누르세요</span><button id="linkcancel">취소</button></div>
+    <p class="dir">[1～4] 다음 글을 읽고 물음에 답하시오.</p>
+    <div class="passage" id="passage"></div>
+  </section>
+
+  <section class="pane right show" id="right">
+    <!-- 1번 -->
+    <div class="item" data-i="0">
+      <p class="stem"><span class="no">1.</span> 다음은 윗글의 구조를 정리한 것이다. 각 문단의 기능에 해당하는 카드를 골라 배치하고, ㉮, ㉯에 들어갈 말을 윗글에서 찾아 각각 한 단어로 쓰시오. [7점]</p>
+      <p class="how">카드를 끌어다 칸에 놓거나, 카드를 누른 뒤 칸을 누르세요. 놓인 카드를 다시 누르면 빠집니다. 왼쪽 동그라미 두 개를 차례로 누르면 문단 사이에 관계 화살표가 생깁니다.</p>
+      <div class="pool" id="pool" aria-label="기능 카드"></div>
+      <div class="map" id="map"><svg id="arc" aria-hidden="true"></svg><div id="rows"></div></div>
+      <div class="rels"><h3>문단 간 관계</h3><div id="rels"></div></div>
+    </div>
+    <!-- 2번 -->
+    <div class="item" data-i="1">
+      <p class="stem"><span class="no">2.</span> 윗글을 바탕으로 〈보기〉를 평가한 내용으로 가장 적절한 것은? [3점]</p>
+      <div class="bogi"><span class="lab">〈보 기〉</span><p class="ttl">A시 교통안전과 보도 자료</p><p class="txt" id="bogi2"></p></div>
+      <div id="opts"></div>
+    </div>
+    <!-- 3번 -->
+    <div class="item" data-i="2">
+      <p class="stem"><span class="no">3.</span> 〈보기〉의 ㉠～㉣ 중 근거에 비해 지나치게 단정적인 표현이 쓰인 문장을 두 개 찾아, 윗글의 관점에서 적절하도록 고쳐 쓰시오. (단, 고친 문장에 그렇게 고친 이유가 드러나도록 할 것.) [4점]</p>
+      <p class="how">고칠 문장을 누르면 그 자리에서 수정할 수 있습니다. 두 문장까지 고를 수 있습니다.</p>
+      <div class="bogi"><span class="lab">〈보 기〉</span><p class="ttl">A시 교통안전과 보도 자료</p><div class="txt" id="bogi3"></div></div>
+      <p class="count" id="count3"></p>
+    </div>
+    <!-- 4번 -->
+    <div class="item" data-i="3">
+      <p class="stem"><span class="no">4.</span> 다음은 한 학생이 생성형 AI에게 윗글의 요약을 요청하여 얻은 결과이다. (가)～(마) 중 윗글의 내용에 비추어 적절하지 않은 것을 모두 찾아 표시하고, 각각을 윗글에 맞게 고쳐 쓴 뒤, 그 근거가 되는 문단을 지문에서 골라 연결하시오. [6점]</p>
+      <p class="how">상자를 누르면 오류로 표시됩니다. 적절하지 않은 진술의 개수는 알려 주지 않습니다. 맞는 진술을 오류로 표시하면 감점됩니다.</p>
+      <div class="chat"><div class="hd">생성형 AI 대화 화면</div><div class="q"><span>윗글을 다섯 문장으로 요약해 줘.</span></div><div class="a" id="sum"></div></div>
+    </div>
+  </section>
+</main>
+
+<section class="result" id="result" aria-live="polite"></section>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const P=[
+"어느 고등학교에서 1학기 중간고사 수학 점수가 하위 10%인 학생들을 모아 방과 후 보충 수업을 했다. 기말고사에서 이 학생들의 평균 점수는 눈에 띄게 올랐다. 학교는 보충 수업이 효과가 있었다고 판단했지만, 통계학의 관점에서는 이 결과만으로 그렇게 결론 내릴 수 없다. 보충 수업이 없었더라도 이 학생들의 평균 점수는 올랐을 가능성이 크기 때문이다. 이를 설명하는 개념이 평균으로의 회귀이다.",
+"측정 이론에서는 시험에서 얻은 점수, 곧 관찰 점수를 진점수와 오차의 합으로 본다. 진점수는 같은 사람을 같은 조건에서 무수히 반복 측정했을 때 얻을 평균으로, 그 사람이 실제로 지닌 능력에 해당한다. 오차는 그날의 컨디션, 우연히 맞히거나 틀린 문항처럼 능력과 무관하게 점수를 움직이는 요인이다. 오차는 점수를 올리는 쪽으로도 내리는 쪽으로도 나타날 수 있으며, 측정을 거듭하면 평균적으로 0에 가까워진다. 또한 한 번의 측정에서 생긴 오차는 다음 측정의 오차와 무관하게 새로 정해진다.",
+"이제 관찰 점수가 극단적인 집단을 골라냈다고 하자. 하위 10%로 뽑힌 학생 가운데에는 진점수가 실제로 낮은 학생도 있지만, 진점수는 그보다 높은데 시험 당일 점수를 크게 깎는 오차가 겹쳐 뽑힌 학생도 섞여 있다. 즉, 극단적인 점수를 기준으로 뽑혔다는 사실 자체가 그 집단의 오차가 한쪽으로 치우쳐 있음을 뜻한다. 그런데 다시 측정하면 오차는 새로 정해지므로, 지난번의 치우친 오차가 그대로 반복될 이유가 없다. 그 결과 재측정한 집단의 평균은 전체 평균 쪽으로 이동한다. 상위 집단을 뽑았다면 반대로 재측정 평균이 내려간다. 19세기 영국의 골턴은 키가 매우 큰 부모의 자녀가 평균적으로 부모보다 덜 크다는 사실을 관찰하고 이 현상에 ‘회귀’라는 이름을 붙였다.",
+"회귀의 크기는 관찰 점수에서 오차가 차지하는 비중에 달려 있다. 오차의 비중이 작아 두 번의 측정 결과가 서로 잘 일치할수록, 곧 측정의 신뢰도가 높을수록 회귀는 작아진다. 오차가 전혀 없어 두 측정이 완전히 일치한다면 회귀는 일어나지 않는다. 반대로 점수가 순전히 우연으로만 정해진다면, 극단 집단의 재측정 평균은 전체 평균과 같아진다. 한편 회귀는 어떤 힘이 점수를 평균 쪽으로 끌어당겨서 생기는 현상이 아니다. 시간 순서를 뒤집어 기말고사 하위 10% 학생들을 고른 뒤 그들의 중간고사 점수를 보아도, 그 평균은 역시 전체 평균 쪽에 놓인다. 과거의 점수를 끌어당기는 힘이 있을 수는 없으므로, 회귀는 극단값을 기준으로 선발한 데서 비롯된 통계적 결과로 보아야 한다. 같은 이유로, 회귀가 일어난다고 해서 집단 전체의 점수 분포가 점점 좁아지는 것도 아니다. 극단에 있던 학생들이 평균 쪽으로 옮겨 가는 동안, 다른 학생들이 새로 우연히 극단에 놓이기 때문이다.",
+"따라서 극단 집단을 대상으로 한 처치의 효과를 판단할 때에는 회귀를 처치 효과로 오인하지 않도록 연구를 설계해야 한다. 가장 확실한 방법은 같은 기준으로 선발한 학생들을 무작위로 두 집단으로 나누어 한 집단에만 처치를 하는 것이다. 두 집단은 같은 정도의 회귀를 겪으므로, 두 집단의 변화량 차이를 처치의 효과로 볼 수 있다. 무작위 배정이 어렵다면, 선발에 쓴 시험과 별도로 사전 검사를 다시 실시하여 그 점수를 기준으로 변화를 측정하는 방법도 있다. 선발에 쓰인 치우친 오차가 사전 점수에 들어가지 않기 때문이다."];
+
+const CARDS=[["ㄱ","구체적 사례를 통해 통념적 해석에 문제를 제기한다."],["ㄴ","논의의 바탕이 되는 개념을 정의하고 그 성질을 밝힌다."],["ㄷ","현상이 발생하는 원리를 단계적으로 설명한다."],["ㄹ","현상의 크기를 좌우하는 조건을 밝히고 현상에 대한 오해를 바로잡는다."],["ㅁ","앞의 논의를 바탕으로 문제의 해결 방안을 제시한다."],["ㅂ","대립하는 두 이론을 비교하여 절충안을 마련한다."],["ㅅ","개념이 형성된 역사적 과정을 시대순으로 서술한다."],["ㅇ","점수를 평균 쪽으로 끌어당기는 힘의 작용을 설명한다."]];
+const CARD_ORDER=["ㄹ","ㅇ","ㄱ","ㅅ","ㄷ","ㅂ","ㅁ","ㄴ"];
+const SUMS=["보충 수업 후의 점수 상승을 처치 효과로 단정할 수 없음.","관찰 점수 = 진점수 + 오차","극단 점수로 선발된 집단은 [㉮]이/가 한쪽으로 치우쳐 있어, 재측정하면 평균이 전체 평균 쪽으로 이동함.","회귀는 어떤 힘 때문이 아니라, 극단값을 기준으로 [㉯]한 데서 비롯된 통계적 결과임.","같은 기준으로 고른 대상을 무작위로 나누어 비교함."];
+const KEY1=["ㄱ","ㄴ","ㄷ","ㄹ","ㅁ"];
+const RELS=["문제 제기 → 해결","개념 → 원리 적용","원리 → 조건과 오해 교정","사례 → 일반 개념","원리 → 해결 근거"];
+const S=["이는 카메라의 사고 예방 효과가 명백히 입증되었음을 보여 준다.","사고가 잦았던 교차로를 우선 선정한 것은 예산을 효율적으로 쓰기 위한 조치였다.","A시는 내년에 카메라를 시 전역의 교차로로 확대할 계획이며,","확대 설치 후에는 시 전체의 사고 건수도 같은 비율로 줄어들 것이 확실하다."];
+const SM=["㉠","㉡","㉢","㉣"];
+const LEADIN="지난해 교통사고가 가장 많았던 교차로 20곳에 과속 단속 카메라를 설치한 결과, 올해 이 교차로들의 사고 건수가 평균 35% 줄었다. ";
+const OPTS=["사고 건수의 감소 폭이 35%에 이르므로, ㉠은 윗글의 관점에서도 타당한 판단이다.","㉡과 같은 기준으로 교차로를 선정했으므로, 카메라가 없었더라도 이 교차로들의 사고 건수는 줄었을 수 있다.","사고 건수의 감소가 평균으로의 회귀로 설명될 수 있으므로, 카메라는 사고 예방 효과가 없었다고 보아야 한다.","시간이 지나면 모든 교차로의 사고 건수가 평균 가까이 모이게 되므로, ㉣의 예측은 타당하다.","사고 건수를 여러 해에 걸쳐 측정할수록 회귀가 커지므로, ㉠의 판단은 근거가 부족하다."];
+const DIAG2=["M5 극단 집단의 변화를 그대로 효과로 봄","정답","M4 회귀가 있으면 효과가 없다고 단정함","M2 분포가 좁아진다고 오해함","M3 신뢰도와 회귀의 관계를 뒤집음"];
+const CN="①②③④⑤";
+const SUMM=[["가","시험 점수는 진점수와 오차의 합이며, 오차는 측정할 때마다 새로 정해진다."],["나","보충 수업 후 하위 집단의 점수가 오른 것은 평균으로의 회귀 때문이다."],["다","극단 점수로 선발된 집단은 오차가 한쪽으로 치우쳐 있어, 재측정하면 평균이 전체 평균 쪽으로 이동한다."],["라","측정의 신뢰도가 높을수록 회귀는 커진다."],["마","처치 효과를 확인하려면 같은 기준으로 선발한 대상을 무작위로 나누어 비교하는 것이 가장 확실하다."]];
+const ERR4={1:{para:0,type:"L1 양태 탈락"},3:{para:3,type:"M3 관계 역전"}};
+
+const st={cur:0,slots:[null,null,null,null,null],ga:"",na:"",arrows:[],pick:null,src:null,a2:null,e3:{},s4:SUMM.map(()=>({flag:false,fix:"",para:null})),
+ log:{t:[0,0,0,0],chg:[0,0,0,0],hover:[0,0,0,0,0],visits:[0,0,0,0],links:0},start:Date.now(),done:false};
+let linkFor=null, last=Date.now();
+
+function tick(){const now=Date.now();if(!st.done)st.log.t[st.cur]+=now-last;last=now;
+ const left=Math.max(0,1200-Math.floor((now-st.start)/1000));$("#clock").textContent=String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");$("#clock").classList.toggle("late",left<=180)}
+setInterval(tick,1000);
+
+function answered(i){if(i===0)return st.slots.some(Boolean)||st.ga||st.na;if(i===1)return st.a2!==null;if(i===2)return Object.keys(st.e3).length>0;return st.s4.some(s=>s.flag)}
+function renderNav(){$("#nav").innerHTML=[0,1,2,3].map(i=>`<button data-i="${i}" class="${i===st.cur?"on":""} ${answered(i)?"done":""}" aria-label="${i+1}번 문항${answered(i)?", 응답함":""}">${i+1}</button>`).join("")}
+function go(i){tick();if($("#result").classList.contains("on")){st.done=false;$("#result").classList.remove("on");$("#main").style.display="";$("#msw").style.display=""}st.cur=i;st.log.visits[i]++;$$(".item").forEach(e=>e.classList.toggle("on",+e.dataset.i===i));renderNav();$("#right").scrollTop=0;if(i===0)requestAnimationFrame(drawArcs);setPane("right")}
+$("#nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(+b.dataset.i)});
+
+function renderPassage(){$("#passage").innerHTML=P.map((t,i)=>{const tags=st.s4.map((s,k)=>s.flag&&s.para===i?`<span class="tag">(${SUMM[k][0]})</span>`:"").join("");return `<p data-p="${i}" class="${tags?"mark":""}"><span class="pn">[${i+1}]</span> ${esc(t)}${tags}</p>`}).join("")}
+
+/* 1번 */
+function cardHTML(k){const c=CARDS.find(c=>c[0]===k);return `<b>${c[0]}.</b>${esc(c[1])}`}
+function render1(){
+ const used=st.slots.filter(Boolean);
+ $("#pool").innerHTML=CARD_ORDER.filter(k=>!used.includes(k)).map(k=>`<button class="card ${st.pick===k?"pick":""}" draggable="true" data-k="${k}">${cardHTML(k)}</button>`).join("")||'<span class="empty">카드를 모두 사용했습니다.</span>';
+ $("#rows").innerHTML=SUMS.map((s,i)=>{
+  const sum=esc(s).replace("[㉮]",`㉮ <input class="blank" id="ga" aria-label="㉮에 들어갈 말" value="${esc(st.ga)}">`).replace("[㉯]",`㉯ <input class="blank" id="na" aria-label="㉯에 들어갈 말" value="${esc(st.na)}">`);
+  const k=st.slots[i];
+  return `<div class="row" data-r="${i}"><button class="dot ${st.src===i?"src":""}" data-d="${i}" aria-label="${i+1}문단 연결점">${i+1}</button><div class="p">[${i+1}]</div>
+  <button class="slot ${k?"full":""} ${st.pick&&!k?"ready":""}" data-s="${i}" aria-label="${i+1}문단 기능 칸"><span>${k?cardHTML(k):"기능 카드를 놓으세요"}</span></button><div class="sum">${sum}</div></div>`}).join("");
+ $("#rels").innerHTML=st.arrows.length?st.arrows.map((a,j)=>`<div class="rel"><b>[${a.f+1}] → [${a.t+1}]</b><select data-a="${j}" aria-label="관계 종류">${['<option value="">관계를 고르세요</option>'].concat(RELS.map(r=>`<option ${a.r===r?"selected":""}>${r}</option>`)).join("")}</select><button class="x" data-del="${j}">삭제</button></div>`).join(""):'<p class="empty">아직 연결한 관계가 없습니다.</p>';
+ drawArcs();renderNav()}
+function drawArcs(){const svg=$("#arc"),map=$("#map");if(!map.offsetParent)return;const mb=map.getBoundingClientRect();const W=svg.clientWidth;
+ const ys=$$("#rows .row").map(r=>{const b=r.getBoundingClientRect();return b.top-mb.top+b.height/2});const x=W-18;
+ svg.innerHTML=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>`+st.arrows.map((a,j)=>{const y1=ys[a.f],y2=ys[a.t];if(y1==null||y2==null)return"";const bend=Math.min(x-4,12+Math.abs(y2-y1)*.12+j*5);const yA=y1+(y2>y1?14:-14),yB=y2+(y2>y1?-16:16);return `<path d="M${x},${yA} C${x-bend},${yA} ${x-bend},${yB} ${x-2},${yB}" fill="none" stroke="var(--omr)" stroke-width="2" color="var(--omr)" marker-end="url(#ah)"/>`}).join("")}
+const ro1=new ResizeObserver(drawArcs);ro1.observe($("#map"));
+function place(i,k){if(st.slots[i]===k)return;st.slots[i]=k;st.pick=null;st.log.chg[0]++;render1()}
+$("#pool").addEventListener("click",e=>{const c=e.target.closest(".card");if(!c)return;st.pick=st.pick===c.dataset.k?null:c.dataset.k;render1()});
+$("#pool").addEventListener("dragstart",e=>{const c=e.target.closest(".card");if(c)e.dataTransfer.setData("text/plain",c.dataset.k)});
+$("#map").addEventListener("dragover",e=>{const s=e.target.closest(".slot");if(s){e.preventDefault();s.classList.add("over")}});
+$("#map").addEventListener("dragleave",e=>{const s=e.target.closest(".slot");if(s)s.classList.remove("over")});
+$("#map").addEventListener("drop",e=>{const s=e.target.closest(".slot");if(!s)return;e.preventDefault();place(+s.dataset.s,e.dataTransfer.getData("text/plain"))});
+$("#map").addEventListener("click",e=>{
+ const s=e.target.closest(".slot"),d=e.target.closest(".dot");
+ if(s){const i=+s.dataset.s;if(st.pick)place(i,st.pick);else if(st.slots[i]){st.slots[i]=null;st.log.chg[0]++;render1()}return}
+ if(d){const i=+d.dataset.d;if(st.src===null)st.src=i;else if(st.src===i)st.src=null;else{if(!st.arrows.some(a=>a.f===st.src&&a.t===i))st.arrows.push({f:st.src,t:i,r:""});st.src=null}render1()}});
+$("#map").addEventListener("input",e=>{if(e.target.id==="ga")st.ga=e.target.value;if(e.target.id==="na")st.na=e.target.value;renderNav()});
+$("#rels").addEventListener("change",e=>{const a=e.target.dataset.a;if(a!=null)st.arrows[+a].r=e.target.value});
+$("#rels").addEventListener("click",e=>{const d=e.target.dataset.del;if(d!=null){st.arrows.splice(+d,1);render1()}});
+
+/* 2번 */
+$("#bogi2").innerHTML=esc(LEADIN)+S.map((s,i)=>`<span class="u">${SM[i]} ${esc(s)}</span>`).join(" ");
+function render2(){$("#opts").innerHTML=OPTS.map((o,i)=>`<button class="opt ${st.a2===i?"on":""}" data-o="${i}" aria-pressed="${st.a2===i}"><span class="c">${i+1}</span><span>${esc(o)}</span></button>`).join("");renderNav()}
+$("#opts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;const i=+b.dataset.o;if(st.a2!==i){if(st.a2!==null)st.log.chg[1]++;st.a2=i}render2()});
+let hv=null,hvT=0;
+$("#opts").addEventListener("pointerover",e=>{const b=e.target.closest(".opt");const i=b?+b.dataset.o:null;if(i===hv)return;if(hv!==null)st.log.hover[hv]+=Date.now()-hvT;hv=i;hvT=Date.now()});
+$("#opts").addEventListener("pointerleave",()=>{if(hv!==null)st.log.hover[hv]+=Date.now()-hvT;hv=null});
+
+/* 3번 */
+function render3(){$("#bogi3").innerHTML='<p class="txt" style="margin:0">'+esc(LEADIN)+S.map((s,i)=>i in st.e3?`<span class="edit" data-e="${i}"><span class="bar">${SM[i]} 고쳐 쓰는 중<button class="x" data-undo="${i}">원래대로</button></span><textarea data-t="${i}" aria-label="${SM[i]} 고쳐 쓰기">${esc(st.e3[i])}</textarea></span>`:`<span class="sent u" role="button" tabindex="0" data-s="${i}">${SM[i]} ${esc(s)}</span>`).join(" ")+"</p>";
+ const n=Object.keys(st.e3).length;$("#count3").textContent=n===0?"고칠 문장을 두 개 고르세요.":n===1?"한 문장을 더 고를 수 있습니다.":"두 문장을 골랐습니다. 다른 문장을 고르려면 하나를 원래대로 되돌리세요.";renderNav()}
+function pick3(i){if(i in st.e3)return;if(Object.keys(st.e3).length>=2){$("#count3").textContent="두 문장까지만 고를 수 있습니다. 하나를 원래대로 되돌린 뒤 고르세요.";return}st.e3[i]=S[i];st.log.chg[2]++;render3();const t=$(`textarea[data-t="${i}"]`);t.focus();t.setSelectionRange(t.value.length,t.value.length)}
+$("#bogi3").addEventListener("click",e=>{const s=e.target.closest(".sent");if(s)pick3(+s.dataset.s);const u=e.target.dataset.undo;if(u!=null){delete st.e3[u];st.log.chg[2]++;render3()}});
+$("#bogi3").addEventListener("keydown",e=>{const s=e.target.closest(".sent");if(s&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick3(+s.dataset.s)}});
+$("#bogi3").addEventListener("input",e=>{const t=e.target.dataset.t;if(t!=null)st.e3[t]=e.target.value});
+
+/* 4번 */
+function render4(){$("#sum").innerHTML=SUMM.map(([k,t],i)=>{const s=st.s4[i];return `<button class="box ${s.flag?"flag":""}" data-b="${i}" aria-pressed="${s.flag}"><span class="st">${s.flag?"오류 표시함":"눌러서 오류 표시"}</span>(${k}) ${esc(t)}</button>`+(s.flag?`<div class="fix"><textarea data-f="${i}" placeholder="(${k})를 윗글에 맞게 고쳐 쓰세요." aria-label="(${k}) 고쳐 쓰기">${esc(s.fix)}</textarea><div class="ev">${s.para===null?'<span>근거 문단이 아직 없습니다.</span>':`<span class="chip">[${s.para+1}] 문단</span>`}<button class="btn" data-l="${i}">${s.para===null?"지문에서 근거 문단 고르기":"근거 문단 다시 고르기"}</button></div></div>`:"")}).join("");renderPassage();renderNav()}
+$("#sum").addEventListener("click",e=>{const b=e.target.closest(".box");if(b){const i=+b.dataset.b;st.s4[i].flag=!st.s4[i].flag;st.log.chg[3]++;if(!st.s4[i].flag)st.s4[i].para=null;render4();return}
+ const l=e.target.closest("[data-l]");if(l){linkFor=+l.dataset.l;document.body.classList.add("linking");$("#linkmsg").textContent=`(${SUMM[linkFor][0]})의 근거가 되는 문단을 누르세요`;setPane("left");if(innerWidth<=900)scrollTo(0,0)}});
+$("#sum").addEventListener("input",e=>{const f=e.target.dataset.f;if(f!=null)st.s4[f].fix=e.target.value});
+function endLink(){linkFor=null;document.body.classList.remove("linking")}
+$("#passage").addEventListener("click",e=>{if(linkFor===null)return;const p=e.target.closest("p");if(!p)return;st.s4[linkFor].para=+p.dataset.p;st.log.links++;const k=linkFor;endLink();render4();setPane("right");const t=$(`textarea[data-f="${k}"]`);if(t)t.scrollIntoView({block:"center"})});
+$("#linkcancel").addEventListener("click",()=>{endLink();setPane("right")});
+
+/* 좁은 화면 */
+function setPane(p){if(innerWidth>900)return;$("#left").classList.toggle("show",p==="left");$("#right").classList.toggle("show",p==="right");$$("#msw button").forEach(b=>b.classList.toggle("on",b.dataset.p===p));if(p==="right"&&st.cur===0)requestAnimationFrame(drawArcs)}
+$("#msw").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setPane(b.dataset.p)});
+const roTop=new ResizeObserver(()=>{const h=$("#top").offsetHeight;document.documentElement.style.setProperty("--toph",h+"px");document.documentElement.style.setProperty("--sw",(h+61)+"px")});roTop.observe($("#top"));
+
+/* 채점 */
+const HEDGE=/가능성|수 있|수도 있|단정할 수 없|단정하기 어렵|지도 모른|로 보인|볼 수 있|추정|어렵다|않을 수|작을 수|아닐 수/;
+const REASON=/선발|선정|골랐|골라|많았던|잦았던|극단|회귀|우연|오차/;
+const norm=s=>s.replace(/\s/g,"");
+function score(){
+ const r1=KEY1.map((k,i)=>st.slots[i]===k);const g=norm(st.ga)==="오차",n=/^선발/.test(norm(st.na));const s1=r1.filter(Boolean).length+g+n;
+ const s2=st.a2===1?3:0;
+ const r3=Object.entries(st.e3).map(([i,t])=>{i=+i;const right=i===0||i===3;const changed=norm(t)!==norm(S[i]);const h=right&&changed&&HEDGE.test(t);const rs=right&&changed&&REASON.test(t);return{i,t,right,h,rs,pts:(h?1:0)+(h&&rs?1:0)}});
+ const s3=r3.reduce((a,b)=>a+b.pts,0);
+ let s4=0;const r4=st.s4.map((s,i)=>{const err=i in ERR4;let det=0,fix=0,ev=0,fa=0;
+  if(s.flag&&err){det=1;ev=s.para===ERR4[i].para?1:0;
+   if(i===3)fix=/작아|줄어|감소/.test(s.fix)&&!/커진/.test(s.fix)?1:0;
+   if(i===1)fix=HEDGE.test(s.fix)&&!/효과가없|효과는없|효과도없/.test(norm(s.fix))?1:0}
+  if(s.flag&&!err)fa=1;s4+=det+fix+ev-fa;return{i,s,err,det,fix,ev,fa}});
+ s4=Math.max(0,s4);
+ return{s1,r1,g,n,s2,s3,r3,s4,r4}}
+
+function sec(ms){const s=Math.round(ms/1000);return s<60?s+"초":Math.floor(s/60)+"분 "+(s%60)+"초"}
+function showResult(){tick();st.done=true;const R=score();const total=R.s1+R.s2+R.s3+R.s4;
+ const hit=R.r4.filter(x=>x.det).length,fa=R.r4.filter(x=>x.fa).length;
+ $("#result").innerHTML=`<h2>제출한 답안의 채점 결과</h2><p class="note">자동 채점은 정답이 정해진 칸만 판정합니다. 서술형은 규칙에 따른 반자동 판정이며, 최종 점수는 교사 채점으로 확정합니다.</p>
+ <div class="total">${total}<small> / 20점 (잠정)</small></div>
+ <div class="sec"><table class="stack"><thead><tr><th>문항</th><th>채점 방식</th><th>판정 내용</th><th style="text-align:right">점수</th></tr></thead><tbody>
+ <tr><td>1 글의 구조도</td><td><span class="tag2 auto">자동</span></td><td>${R.r1.map((ok,i)=>`ⓐⓑⓒⓓⓔ`[i]+" "+(st.slots[i]||"빈칸")+` <span class="${ok?"ok":"no"}">${ok?"맞음":"틀림"}</span>`).join(", ")}<br>㉮ ${esc(st.ga||"빈칸")} <span class="${R.g?"ok":"no"}">${R.g?"맞음":"틀림"}</span>, ㉯ ${esc(st.na||"빈칸")} <span class="${R.n?"ok":"no"}">${R.n?"맞음":"틀림"}</span>${st.slots.includes("ㅇ")?'<br>방해 카드 ㅇ을 고름. 회귀를 힘의 작용으로 보는 오개념(M1) 신호':""}</td><td class="n">${R.s1} / 7</td></tr>
+ <tr><td>2 〈보기〉 평가</td><td><span class="tag2 auto">자동</span></td><td>${st.a2===null?"응답 없음":`${CN[st.a2]} 선택. ${DIAG2[st.a2]}`}</td><td class="n">${R.s2} / 3</td></tr>
+ <tr><td>3 표현 고쳐 쓰기</td><td><span class="tag2">반자동</span></td><td>${R.r3.length?R.r3.map(x=>`${SM[x.i]} ${x.right?"단정 표현이 있는 문장":"<span class='no'>단정 문제가 없는 문장</span>"}. 양태 완화 ${x.h?"<span class='ok'>있음</span>":"<span class='no'>없음</span>"}, 선발과 회귀에 근거한 이유 ${x.rs?"<span class='ok'>있음</span>":"<span class='no'>없음</span>"}<br><span class="serif">“${esc(x.t)}”</span>`).join("<br>"):"응답 없음"}</td><td class="n">${R.s3} / 4</td></tr>
+ <tr><td>4 AI 요약 검증</td><td><span class="tag2">반자동</span></td><td>오류 탐지 ${hit}개 / 2개, 오탐 ${fa}개${R.r4.filter(x=>x.s.flag).map(x=>`<br>(${SUMM[x.i][0]}) ${x.err?`${ERR4[x.i].type}. 수정 ${x.fix?"<span class='ok'>적절</span>":"<span class='no'>부적절</span>"}, 근거 ${x.s.para===null?"없음":"["+(x.s.para+1)+"]"} ${x.ev?"<span class='ok'>맞음</span>":"<span class='no'>틀림</span>"}`:"<span class='no'>맞는 진술을 오류로 표시함, 1점 감점</span>"}`).join("")}</td><td class="n">${R.s4} / 6</td></tr>
+ </tbody></table></div>
+ <div class="sec"><h3 class="sub3">응답 과정 기록</h3><p class="note">지면형에서는 남지 않는 정보입니다. 같은 점수라도 푸는 과정이 다른 학생을 구별하는 데 씁니다.</p>
+ <table class="stack"><thead><tr><th>문항</th><th style="text-align:right">머문 시간</th><th style="text-align:right">방문</th><th style="text-align:right">응답 변경</th><th>비고</th></tr></thead><tbody>
+ ${[0,1,2,3].map(i=>`<tr><td>${i+1}번</td><td class="n">${sec(st.log.t[i])}</td><td class="n">${st.log.visits[i]}회</td><td class="n">${st.log.chg[i]}회</td><td>${i===0?`관계 화살표 ${st.arrows.length}개${st.arrows.length?": "+st.arrows.map(a=>`[${a.f+1}]→[${a.t+1}] ${esc(a.r||"관계 미선택")}`).join(", "):""}`:i===1?"선지별 체류 "+st.log.hover.map((h,k)=>CN[k]+" "+sec(h)).join(", "):i===3?`근거 문단 연결 ${st.log.links}회`:""}</td></tr>`).join("")}
+ </tbody></table></div>
+ <button class="btn back" id="back">답안으로 돌아가기</button>`;
+ $("#main").style.display="none";$("#msw").style.display="none";$("#result").classList.add("on");scrollTo(0,0)}
+$("#submit").addEventListener("click",showResult);
+$("#result").addEventListener("click",e=>{if(e.target.id==="back"){st.done=false;last=Date.now();$("#result").classList.remove("on");$("#main").style.display="";$("#msw").style.display="";go(st.cur)}});
+
+render1();render2();render3();render4();go(0);
+}
+</script>
+</body>
+</html>
