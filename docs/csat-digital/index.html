@@ -186,7 +186,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <section class="pane right show" id="right">
     <!-- 1번 -->
     <div class="item" data-i="0">
-      <p class="stem"><span class="no">1.</span> 다음은 윗글의 구조를 정리한 것이다. 각 문단의 기능에 해당하는 카드를 골라 배치하고, ㉮, ㉯에 들어갈 말을 윗글에서 찾아 각각 한 단어로 쓰시오. [7점]</p>
+      <p class="stem"><span class="no">1.</span> 다음은 윗글의 구조를 정리한 것이다. 각 문단의 기능에 해당하는 카드를 골라 배치하고, ㉮, ㉯에 들어갈 말을 윗글에서 찾아 각각 한 단어로 쓰시오. [6점]</p>
       <p class="how">카드를 끌어다 칸에 놓거나, 카드를 누른 뒤 칸을 누르세요. 놓인 카드를 다시 누르면 빠집니다. 왼쪽 동그라미 두 개를 차례로 누르면 문단 사이에 관계 화살표가 생깁니다.</p>
       <div class="pool" id="pool" aria-label="기능 카드"></div>
       <div class="map" id="map"><svg id="arc" aria-hidden="true"></svg><div id="rows"></div></div>
@@ -200,7 +200,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     </div>
     <!-- 3번 -->
     <div class="item" data-i="2">
-      <p class="stem"><span class="no">3.</span> 〈보기〉의 ㉠<span class="g">～</span>㉣ 중 근거에 비해 지나치게 단정적인 표현이 쓰인 문장을 두 개 찾아, 윗글의 관점에서 적절하도록 고쳐 쓰시오. (단, 고친 문장에 그렇게 고친 이유가 드러나도록 할 것.) [4점]</p>
+      <p class="stem"><span class="no">3.</span> 〈보기〉의 ㉠<span class="g">～</span>㉣ 중 근거에 비해 지나치게 단정적인 표현이 쓰인 문장을 두 개 찾아, 윗글의 관점에서 적절하도록 고쳐 쓰시오. (단, 고친 문장에 그렇게 고친 이유가 드러나도록 할 것.) [5점]</p>
       <p class="how">고칠 문장을 누르면 그 자리에서 수정할 수 있습니다. 두 문장까지 고를 수 있습니다.</p>
       <div class="bogi"><span class="lab">〈보 기〉</span><div class="news"><div class="mast">A시일보</div><div class="dl"><span>20XX년 ○월 ○일 ○요일</span><span>사회</span></div><p class="nhl">교차로 과속 카메라, 사고 35% 줄였다</p><p class="nsh">사고 잦던 20곳에 설치…내년 시 전역 확대</p><div class="txt" id="bogi3"></div><p class="by">○○○ 기자</p></div></div>
       <p class="count" id="count3"></p>
@@ -322,17 +322,17 @@ const HEDGE=/가능성|수 있|수도 있|단정할 수 없|단정하기 어렵|
 const REASON=/선발|선정|골랐|골라|많았던|잦았던|극단|회귀|우연|오차/;
 const norm=s=>s.replace(/\s/g,"");
 function score(){
- const r1=KEY1.map((k,i)=>st.slots[i]===k);const g=norm(st.ga)==="오차",n=/^선발/.test(norm(st.na));const s1=r1.filter(Boolean).length+g+n;
+ const r1=KEY1.map((k,i)=>st.slots[i]===k);const g=norm(st.ga)==="오차",n=/^선발/.test(norm(st.na));const s1=Math.max(0,r1.filter(Boolean).length-1)+g+n;
  const s2=st.a2===1?3:0;
  const r3=Object.entries(st.e3).map(([i,t])=>{i=+i;const right=i===0||i===3;const changed=norm(t)!==norm(S[i]);const h=right&&changed&&HEDGE.test(t);const rs=right&&changed&&REASON.test(t);return{i,t,right,h,rs,pts:(h?1:0)+(h&&rs?1:0)}});
- const s3=r3.reduce((a,b)=>a+b.pts,0);
+ const pick3=r3.length===2&&r3.every(x=>x.right)?1:0;const s3=pick3+r3.reduce((a,b)=>a+b.pts,0);
  let s4=0;const r4=st.s4.map((s,i)=>{const err=i in ERR4;let det=0,fix=0,ev=0,fa=0;
   if(s.flag&&err){det=1;ev=s.para===ERR4[i].para?1:0;
    if(i===3)fix=/작아|줄어|감소/.test(s.fix)&&!/커진/.test(s.fix)?1:0;
    if(i===1)fix=HEDGE.test(s.fix)&&!/효과가없|효과는없|효과도없/.test(norm(s.fix))?1:0}
   if(s.flag&&!err)fa=1;s4+=det+fix+ev-fa;return{i,s,err,det,fix,ev,fa}});
  s4=Math.max(0,s4);
- return{s1,r1,g,n,s2,s3,r3,s4,r4}}
+ return{s1,r1,g,n,s2,s3,r3,pick3,s4,r4}}
 
 function sec(ms){const s=Math.round(ms/1000);return s<60?s+"초":Math.floor(s/60)+"분 "+(s%60)+"초"}
 function showResult(){tick();st.done=true;const R=score();const total=R.s1+R.s2+R.s3+R.s4;
@@ -340,9 +340,9 @@ function showResult(){tick();st.done=true;const R=score();const total=R.s1+R.s2+
  $("#result").innerHTML=`<h2>제출한 답안의 채점 결과</h2><p class="note">자동 채점은 정답이 정해진 칸만 판정합니다. 서술형은 규칙에 따른 반자동 판정이며, 최종 점수는 교사 채점으로 확정합니다.</p>
  <div class="total">${total}<small> / 20점 (잠정)</small></div>
  <div class="sec"><table class="stack"><thead><tr><th>문항</th><th>채점 방식</th><th>판정 내용</th><th style="text-align:right">점수</th></tr></thead><tbody>
- <tr><td>1 글의 구조도</td><td><span class="tag2 auto">자동</span></td><td>${R.r1.map((ok,i)=>`ⓐⓑⓒⓓⓔ`[i]+" "+(st.slots[i]||"빈칸")+` <span class="${ok?"ok":"no"}">${ok?"맞음":"틀림"}</span>`).join(", ")}<br>㉮ ${esc(st.ga||"빈칸")} <span class="${R.g?"ok":"no"}">${R.g?"맞음":"틀림"}</span>, ㉯ ${esc(st.na||"빈칸")} <span class="${R.n?"ok":"no"}">${R.n?"맞음":"틀림"}</span>${st.slots.includes("ㅇ")?'<br>방해 카드 ㅇ을 고름. 회귀를 힘의 작용으로 보는 오개념(M1) 신호':""}</td><td class="n">${R.s1} / 7</td></tr>
+ <tr><td>1 글의 구조도</td><td><span class="tag2 auto">자동</span></td><td>${R.r1.map((ok,i)=>`ⓐⓑⓒⓓⓔ`[i]+" "+(st.slots[i]||"빈칸")+` <span class="${ok?"ok":"no"}">${ok?"맞음":"틀림"}</span>`).join(", ")}<br>㉮ ${esc(st.ga||"빈칸")} <span class="${R.g?"ok":"no"}">${R.g?"맞음":"틀림"}</span>, ㉯ ${esc(st.na||"빈칸")} <span class="${R.n?"ok":"no"}">${R.n?"맞음":"틀림"}</span>${st.slots.includes("ㅇ")?'<br>방해 카드 ㅇ을 고름. 회귀를 힘의 작용으로 보는 오개념(M1) 신호':""}</td><td class="n">${R.s1} / 6</td></tr>
  <tr><td>2 〈보기〉 평가</td><td><span class="tag2 auto">자동</span></td><td>${st.a2===null?"응답 없음":`${CN[st.a2]} 선택. ${DIAG2[st.a2]}`}</td><td class="n">${R.s2} / 3</td></tr>
- <tr><td>3 표현 고쳐 쓰기</td><td><span class="tag2">반자동</span></td><td>${R.r3.length?R.r3.map(x=>`${SM[x.i]} ${x.right?"단정 표현이 있는 문장":"<span class='no'>단정 문제가 없는 문장</span>"}. 양태 완화 ${x.h?"<span class='ok'>있음</span>":"<span class='no'>없음</span>"}, 선발과 회귀에 근거한 이유 ${x.rs?"<span class='ok'>있음</span>":"<span class='no'>없음</span>"}<br><span class="serif">“${esc(x.t)}”</span>`).join("<br>"):"응답 없음"}</td><td class="n">${R.s3} / 4</td></tr>
+ <tr><td>3 표현 고쳐 쓰기</td><td><span class="tag2">반자동</span></td><td>${R.r3.length?R.r3.map(x=>`${SM[x.i]} ${x.right?"단정 표현이 있는 문장":"<span class='no'>단정 문제가 없는 문장</span>"}. 양태 완화 ${x.h?"<span class='ok'>있음</span>":"<span class='no'>없음</span>"}, 선발과 회귀에 근거한 이유 ${x.rs?"<span class='ok'>있음</span>":"<span class='no'>없음</span>"}<br><span class="serif">“${esc(x.t)}”</span>`).join("<br>"):"응답 없음"}${R.r3.length?`<br>문장 고르기 ${R.pick3?"<span class='ok'>㉠과 ㉣을 모두 바르게 고름</span>":"<span class='no'>바르게 고르지 못함</span>"}`:""}</td><td class="n">${R.s3} / 5</td></tr>
  <tr><td>4 AI 요약 검증</td><td><span class="tag2">반자동</span></td><td>오류 탐지 ${hit}개 / 2개, 오탐 ${fa}개${R.r4.filter(x=>x.s.flag).map(x=>`<br>(${SUMM[x.i][0]}) ${x.err?`${ERR4[x.i].type}. 수정 ${x.fix?"<span class='ok'>적절</span>":"<span class='no'>부적절</span>"}, 근거 ${x.s.para===null?"없음":"["+(x.s.para+1)+"]"} ${x.ev?"<span class='ok'>맞음</span>":"<span class='no'>틀림</span>"}`:"<span class='no'>맞는 진술을 오류로 표시함, 1점 감점</span>"}`).join("")}</td><td class="n">${R.s4} / 6</td></tr>
  </tbody></table></div>
  <div class="sec"><h3 class="sub3">응답 과정 기록</h3><p class="note">지면형에서는 남지 않는 정보입니다. 같은 점수라도 푸는 과정이 다른 학생을 구별하는 데 씁니다.</p>
