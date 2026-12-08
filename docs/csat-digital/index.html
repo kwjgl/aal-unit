@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>국어 영역 디지털 문항</title>
-<meta name="claude:search" content="수능 국어 독서 영역 대체 문항의 디지털형 시안으로, 컴퓨터 기반 시험(CBT) 화면처럼 왼쪽에 지문, 오른쪽에 문항이 놓인다. 응시자는 기능 카드를 끌어다 글의 구조도를 완성하고 문단 사이 관계 화살표를 긋고, 보기 문장을 그 자리에서 고쳐 쓰고, AI 요약의 오류를 표시해 근거 문단과 연결한다. 제출하면 자동 채점, 반자동 채점 결과와 응답 과정 기록이 표시된다.">
+<meta name="claude:search" content="수능 국어 독서 영역 대체 문항의 디지털형 시안으로, 컴퓨터 기반 시험(CBT) 화면처럼 왼쪽에 지문, 오른쪽에 문항이 놓인다. 응시자는 기능 카드를 끌어다 글의 구조도를 완성하고 문단 사이 관계 화살표를 긋고, 보기 문장을 그 자리에서 고쳐 쓰고, AI 답변의 오류를 평가하고 고쳐 쓰며 근거 문단과 연결한다. 제출하면 자동 채점, 반자동 채점 결과와 응답 과정 기록이 표시된다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;500;700;800&family=Nanum+Myeongjo:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -129,7 +129,8 @@ button{cursor:pointer}
 .evbox{margin:6px 0 10px}.evbox .lbl{display:block;font-family:'Gothic A1',sans-serif;font-weight:700;font-size:14px;margin:0 0 6px}
 .evbox textarea{width:100%;min-height:110px;border:1.5px solid var(--strong);border-radius:6px;background:var(--paper);color:var(--ink);padding:10px 12px;font-family:'Nanum Myeongjo',serif;font-size:16px;line-height:1.7;resize:vertical}
 .evbox .ev{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;flex-wrap:wrap}
-#sum .li{margin:0 0 6px;padding-left:0}
+#sum .txt{margin:0;text-align:justify}
+#sum .edit{margin:8px 0}
 .fix{border:1.5px solid var(--omr);border-top:0;border-radius:0 0 6px 6px;padding:10px 12px;margin-top:-2px;background:var(--omrbg)}
 .fix textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:4px;background:var(--paper);padding:8px;font-family:'Nanum Myeongjo',serif;font-size:16px;line-height:1.6;resize:vertical}
 .fix .ev{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;flex-wrap:wrap}
@@ -211,9 +212,9 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     </div>
     <!-- 4번 -->
     <div class="item" data-i="3">
-      <p class="stem"><span class="no">4.</span> 다음은 한 학생이 생성형 AI에게 윗글의 요약을 요청하여 얻은 결과이다. 이 요약을 윗글에 비추어 평가하고, 수정이 필요한 부분을 고쳐 쓰시오. (단, 다섯 문장을 유지할 것.) [6점]</p>
-      <p class="how">요약 아래 칸에 평가를 쓰세요. 고칠 문장이 있으면 그 문장을 눌러 그 자리에서 고쳐 쓸 수 있습니다.</p>
-      <div class="chat"><div class="hd"><span class="av" aria-hidden="true">AI</span>AI 도우미<span class="dots" aria-hidden="true">● ● ●</span></div><div class="q"><span>윗글을 다섯 문장으로 요약해 줘.</span></div><div class="a"><span class="av" aria-hidden="true">AI</span><div class="body"><p class="who">AI 도우미</p><div id="sum"></div></div></div><div class="inp" aria-hidden="true">메시지를 입력하세요<span class="snd">↑</span></div></div>
+      <p class="stem"><span class="no">4.</span> 다음은 한 학생이 생성형 AI와 나눈 대화이다. 윗글을 바탕으로 AI의 답변을 평가하고, 수정이 필요한 부분을 고쳐 쓰시오. [6점]</p>
+      <p class="how">대화 아래 칸에 평가를 쓰세요. 고칠 문장이 있으면 그 문장을 눌러 그 자리에서 고쳐 쓸 수 있습니다.</p>
+      <div class="chat"><div class="hd"><span class="av" aria-hidden="true">AI</span>AI 도우미<span class="dots" aria-hidden="true">● ● ●</span></div><div class="q"><span>프로야구 신인왕이 다음 해에 성적이 떨어지는 ‘2년차 징크스’는 왜 생기는 거야?</span></div><div class="a"><span class="av" aria-hidden="true">AI</span><div class="body"><p class="who">AI 도우미</p><div id="sum"></div></div></div><div class="inp" aria-hidden="true">메시지를 입력하세요<span class="snd">↑</span></div></div>
       <div class="evbox" id="ev4box"></div>
     </div>
   </section>
@@ -244,7 +245,7 @@ const LEADIN="지난해 교통사고가 가장 많았던 교차로 20곳에 과�
 const OPTS=["사고 건수의 감소 폭이 35%에 이르므로, ㉠은 윗글의 관점에서도 타당한 판단이다.","교차로를 선정한 기준이 ㉡과 같으므로, 카메라가 없었더라도 이 교차로들의 사고 건수가 줄었을 수 있다.","사고 건수의 감소가 평균으로의 회귀로 설명될 수 있으므로, 카메라는 사고 예방 효과가 없었다고 보아야 한다.","㉢의 계획대로 시 전역에 카메라를 설치하면, 모든 교차로의 사고 건수가 평균 가까이 모이게 되므로 ㉣의 예측은 타당하다.","사고 건수를 여러 해에 걸쳐 측정할수록 회귀가 커지므로, ㉠의 판단은 근거가 부족하다."];
 const DIAG2=["M5 극단 집단의 변화를 그대로 효과로 봄","정답","M4 회귀가 있으면 효과가 없다고 단정함","M2 분포가 좁아진다고 오해함","M3 신뢰도와 회귀의 관계를 뒤집음"];
 const CN="①②③④⑤";
-const SUMM=[["가","시험 점수는 진점수와 오차의 합이며, 오차는 측정할 때마다 새로 정해진다."],["나","19세기 영국의 골턴은 키가 큰 부모의 자녀가 평균적으로 부모보다 덜 크다는 사실을 관찰하고, 이 현상에 ‘회귀’라는 이름을 붙였다."],["다","측정의 신뢰도가 높을수록 회귀는 작아지며, 측정이 완전히 일치한다면 회귀는 일어나지 않는다."],["라","회귀는 어떤 힘이 점수를 평균 쪽으로 끌어당겨서 생기는 현상이 아니다."],["마","따라서 극단 집단에 대한 처치의 효과를 판단할 때에는 같은 기준으로 선발한 대상을 무작위로 나누어 비교해야 한다."]];
+const SUMM=["2년차 징크스는 주로 심리적 요인 때문에 생깁니다.","신인왕을 받은 선수는 큰 기대를 받으면서 부담감이 커지고, 상대 팀도 그 선수의 약점을 분석해 대비합니다.","실제로 신인왕 수상자의 다음 해 성적은 평균적으로 수상한 해보다 낮으므로, 이러한 압박이 성적 하락의 원인임이 분명합니다.","따라서 신인왕 수상자에게 심리 상담을 지원하면 징크스를 막을 수 있습니다."];const ORD=["첫째","둘째","셋째","넷째"];
 
 const st={cur:0,slots:[null,null,null,null,null],ga:"",na:"",arrows:[],pick:null,src:null,a2:null,e3:{},s4:{ed:{},ev:"",paras:[]},
  log:{t:[0,0,0,0],chg:[0,0,0,0],hover:[0,0,0,0,0],visits:[0,0,0,0],links:0},start:Date.now(),done:false};
@@ -308,10 +309,10 @@ $("#bogi3").addEventListener("keydown",e=>{const s=e.target.closest(".sent");if(
 $("#bogi3").addEventListener("input",e=>{const t=e.target.dataset.t;if(t!=null)st.e3[t]=e.target.value});
 
 /* 4번 */
-function render4(){const S4=st.s4;$("#sum").innerHTML=SUMM.map(([k,t],i)=>i in S4.ed?`<div class="edit"><span class="bar">(${k}) 고쳐 쓰는 중<button class="x" data-undo4="${i}">원래대로</button></span><textarea data-f="${i}" aria-label="(${k}) 고쳐 쓰기">${esc(S4.ed[i])}</textarea></div>`:`<p class="li"><span class="sent" role="button" tabindex="0" data-s4="${i}">(${k}) ${esc(t)}</span></p>`).join("");
- $("#ev4box").innerHTML=`<label class="lbl" for="ev4">요약에 대한 평가</label><textarea id="ev4" placeholder="이 요약이 윗글의 요약으로 적절한지 판단하고 그 이유를 쓰세요.">${esc(S4.ev)}</textarea><div class="ev">${S4.paras.length?S4.paras.slice().sort((a,b)=>a-b).map(p=>`<span class="chip">[${p+1}] 문단</span>`).join(""):'<span>표시한 근거 문단이 없습니다.</span>'}<button class="btn" data-l="ev">지문에서 근거 문단 표시</button></div>`;
+function render4(){const S4=st.s4;$("#sum").innerHTML='<p class="txt">'+SUMM.map((t,i)=>i in S4.ed?`<span class="edit"><span class="bar">${ORD[i]} 문장 고쳐 쓰는 중<button class="x" data-undo4="${i}">원래대로</button></span><textarea data-f="${i}" aria-label="${ORD[i]} 문장 고쳐 쓰기">${esc(S4.ed[i])}</textarea></span>`:`<span class="sent" role="button" tabindex="0" data-s4="${i}">${esc(t)}</span>`).join(" ")+"</p>";
+ $("#ev4box").innerHTML=`<label class="lbl" for="ev4">AI 답변에 대한 평가</label><textarea id="ev4" placeholder="윗글을 바탕으로 AI의 답변이 타당한지 판단하고 그 이유를 쓰세요.">${esc(S4.ev)}</textarea><div class="ev">${S4.paras.length?S4.paras.slice().sort((a,b)=>a-b).map(p=>`<span class="chip">[${p+1}] 문단</span>`).join(""):'<span>표시한 근거 문단이 없습니다.</span>'}<button class="btn" data-l="ev">지문에서 근거 문단 표시</button></div>`;
  renderPassage();renderNav()}
-function pick4(i){if(i in st.s4.ed)return;st.s4.ed[i]=SUMM[i][1];st.log.chg[3]++;render4();const t=$(`textarea[data-f="${i}"]`);t.focus();t.setSelectionRange(t.value.length,t.value.length)}
+function pick4(i){if(i in st.s4.ed)return;st.s4.ed[i]=SUMM[i];st.log.chg[3]++;render4();const t=$(`textarea[data-f="${i}"]`);t.focus();t.setSelectionRange(t.value.length,t.value.length)}
 $("#sum").addEventListener("click",e=>{const x=e.target.closest(".sent");if(x){pick4(+x.dataset.s4);return}const u=e.target.dataset.undo4;if(u!=null){delete st.s4.ed[u];st.log.chg[3]++;render4()}});
 $("#sum").addEventListener("keydown",e=>{const x=e.target.closest(".sent");if(x&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick4(+x.dataset.s4)}});
 $("#sum").addEventListener("input",e=>{const f=e.target.dataset.f;if(f!=null)st.s4.ed[f]=e.target.value});
@@ -335,14 +336,12 @@ function score(){
  const s2=st.a2===1?3:0;
  const r3=Object.entries(st.e3).map(([i,t])=>{i=+i;const right=i===0||i===3;const changed=norm(t)!==norm(S[i]);const h=right&&changed&&HEDGE.test(t);const rs=right&&changed&&REASON.test(t);return{i,t,right,h,rs,pts:(h?1:0)+(h&&rs?1:0)}});
  const pick3=r3.length===2&&r3.every(x=>x.right)?1:0;const s3=pick3+r3.reduce((a,b)=>a+b.pts,0);
- const ev=norm(st.s4.ev),eds=Object.entries(st.s4.ed).filter(([i,t])=>norm(t)!==norm(SUMM[i][1]));const t4=eds.map(([i,t])=>norm(t)).join("");
- const ok=!/적절하다|문제가없|문제없|잘요약/.test(ev)||/적절하지않|부적절/.test(ev);
- const e1=ok&&/빠|누락|없|빠뜨|놓치/.test(ev)&&/원리|선발|오차|치우|\[3\]|3문단|이유|까닭|왜/.test(ev);
- const e2=ok&&/\(나\)|골턴/.test(ev)&&/곁가지|불필요|필요없|필요하지않|중요하지않|핵심이아니|사례|일화|빼/.test(ev);
- const repl=st.s4.ed[1]!==undefined&&norm(st.s4.ed[1])!==norm(SUMM[1][1])&&!/골턴/.test(norm(st.s4.ed[1]));
- const el=[/선발|골라|골랐|뽑|극단/.test(t4),/오차/.test(t4)&&/치우|한쪽|쏠/.test(t4),/평균쪽|평균으로|평균에가까|평균에가깝|이동|되돌아/.test(t4)];
- const r4={e1,e2,repl,el,eds};
- const s4=(e1?1:0)+(e2?1:0)+(repl?1:0)+el.filter(Boolean).length;
+ const ev=norm(st.s4.ev),eds=Object.entries(st.s4.ed).filter(([i,t])=>norm(t)!==norm(SUMM[i]));const t4=eds.map(([i,t])=>norm(t)).join("");const ed=i=>{const x=eds.find(([j])=>+j===i);return x?norm(x[1]):null};
+ const FORCE=/끌어당|돌아가려는|되돌리는힘|힘이작용|힘때문/;
+ const e=[/선발|뽑|골라|골랐|가장좋|가장뛰어|최고|극단|상위|잘한선수/.test(ev),/회귀|평균쪽|평균으로|평균에가까|평균근처/.test(ev)&&!FORCE.test(ev),/단정|분명하지않|확신할수없|볼수없|할수없|근거가부족|알수없|확인되지|확인할수|검증|무작위|비교/.test(ev)];
+ const f=[[0,2].some(i=>{const x=ed(i);return x!==null&&HEDGE.test(st.s4.ed[i])&&!/분명/.test(x)}),/회귀|평균쪽|평균으로|평균에가까|평균근처|운이|운도|운에|운의|행운|오차|우연/.test(t4)&&!FORCE.test(t4),(()=>{const x=ed(3);return x!==null&&/무작위|나누어|나눠|두집단|비교/.test(x)})()];
+ const r4={e,f,eds};
+ const s4=e.filter(Boolean).length+f.filter(Boolean).length;
  return{s1,r1,g,n,s2,s3,r3,pick3,s4,r4}}
 
 function sec(ms){const s=Math.round(ms/1000);return s<60?s+"초":Math.floor(s/60)+"분 "+(s%60)+"초"}
@@ -353,7 +352,7 @@ function showResult(){tick();st.done=true;const R=score();const total=R.s1+R.s2+
  <tr><td>1 글의 구조도</td><td><span class="tag2 auto">자동</span></td><td>${R.r1.map((ok,i)=>`ⓐⓑⓒⓓⓔ`[i]+" "+(st.slots[i]||"빈칸")+` <span class="${ok?"ok":"no"}">${ok?"맞음":"틀림"}</span>`).join(", ")}<br>㉮ ${esc(st.ga||"빈칸")} <span class="${R.g?"ok":"no"}">${R.g?"맞음":"틀림"}</span>, ㉯ ${esc(st.na||"빈칸")} <span class="${R.n?"ok":"no"}">${R.n?"맞음":"틀림"}</span>${st.slots.includes("ㅇ")?'<br>방해 카드 ㅇ을 고름. 회귀를 힘의 작용으로 보는 오개념(M1) 신호':""}</td><td class="n">${R.s1} / 6</td></tr>
  <tr><td>2 〈보기〉 평가</td><td><span class="tag2 auto">자동</span></td><td>${st.a2===null?"응답 없음":`${CN[st.a2]} 선택. ${DIAG2[st.a2]}`}</td><td class="n">${R.s2} / 3</td></tr>
  <tr><td>3 표현 고쳐 쓰기</td><td><span class="tag2">반자동</span></td><td>${R.r3.length?R.r3.map(x=>`${SM[x.i]} ${x.right?"단정 표현이 있는 문장":"<span class='no'>단정 문제가 없는 문장</span>"}. 양태 완화 ${x.h?"<span class='ok'>있음</span>":"<span class='no'>없음</span>"}, 선발과 회귀에 근거한 이유 ${x.rs?"<span class='ok'>있음</span>":"<span class='no'>없음</span>"}<br><span class="serif">“${esc(x.t)}”</span>`).join("<br>"):"응답 없음"}${R.r3.length?`<br>문장 고르기 ${R.pick3?"<span class='ok'>㉠과 ㉣을 모두 바르게 고름</span>":"<span class='no'>바르게 고르지 못함</span>"}`:""}</td><td class="n">${R.s3} / 5</td></tr>
- <tr><td>4 AI 요약 검증</td><td><span class="tag2">반자동</span></td><td>평가: 원리 누락 지적 <span class="${R.r4.e1?"ok":"no"}">${R.r4.e1?"있음":"없음"}</span>, (나)가 곁가지임을 지적 <span class="${R.r4.e2?"ok":"no"}">${R.r4.e2?"있음":"없음"}</span>${st.s4.paras.length?`, 근거 문단 ${st.s4.paras.slice().sort((a,b)=>a-b).map(p=>"["+(p+1)+"]").join(" ")}`:""}${st.s4.ev.trim()?`<br><span class="serif">“${esc(st.s4.ev)}”</span>`:""}<br>고쳐 쓰기: (나)를 바꿈 <span class="${R.r4.repl?"ok":"no"}">${R.r4.repl?"있음":"없음"}</span>, ${["극단 점수로 선발","오차의 치우침","재측정 시 평균 쪽 이동"].map((n,k)=>`${n} <span class="${R.r4.el[k]?"ok":"no"}">${R.r4.el[k]?"있음":"없음"}</span>`).join(", ")}${R.r4.eds.map(([i,t])=>`<br>(${SUMM[i][0]}) <span class="serif">“${esc(t)}”</span>`).join("")}</td><td class="n">${R.s4} / 6</td></tr>
+ <tr><td>4 AI 답변 검증</td><td><span class="tag2">반자동</span></td><td>평가: ${["선발된 집단임","평균 쪽 이동(회귀)","단정할 수 없음"].map((n,k)=>`${n} <span class="${R.r4.e[k]?"ok":"no"}">${R.r4.e[k]?"있음":"없음"}</span>`).join(", ")}${st.s4.paras.length?`, 근거 문단 ${st.s4.paras.slice().sort((a,b)=>a-b).map(p=>"["+(p+1)+"]").join(" ")}`:""}${st.s4.ev.trim()?`<br><span class="serif">“${esc(st.s4.ev)}”</span>`:""}<br>고쳐 쓰기: ${["단정 표현을 고침","회귀 설명","무작위 비교 제시"].map((n,k)=>`${n} <span class="${R.r4.f[k]?"ok":"no"}">${R.r4.f[k]?"있음":"없음"}</span>`).join(", ")}${R.r4.eds.map(([i,t])=>`<br>${ORD[i]} 문장 <span class="serif">“${esc(t)}”</span>`).join("")}</td><td class="n">${R.s4} / 6</td></tr>
  </tbody></table></div>
  <div class="sec"><h3 class="sub3">응답 과정 기록</h3><p class="note">지면형에서는 남지 않는 정보입니다. 같은 점수라도 푸는 과정이 다른 학생을 구별하는 데 씁니다.</p>
  <table class="stack"><thead><tr><th>문항</th><th style="text-align:right">머문 시간</th><th style="text-align:right">방문</th><th style="text-align:right">응답 변경</th><th>비고</th></tr></thead><tbody>
