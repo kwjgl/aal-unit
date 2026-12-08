@@ -42,7 +42,7 @@ button{cursor:pointer}
 .pane.left{border-right:1px solid var(--line)}
 .dir{font-weight:700;font-size:15px;margin:0 0 12px}
 .passage{border:1px solid var(--strong);padding:18px 20px}
-.passage p{font-family:'Nanum Myeongjo',serif;font-size:17px;line-height:1.95;text-align:justify;text-indent:1em;margin:0;padding:2px 4px;border-radius:3px;position:relative;transition:background .2s}
+.passage p{font-family:'Nanum Myeongjo',serif;font-size:17px;line-height:1.95;text-align:justify;text-indent:0;margin:0;padding:2px 4px;border-radius:3px;position:relative;transition:background .2s}
 .passage .pn{font-family:'Gothic A1';font-weight:700;font-size:14px}
 .passage p.mark{background:var(--hl)}
 .passage p .tag{display:inline-block;text-indent:0;font-family:'Gothic A1';font-size:12px;font-weight:700;border:1px solid var(--hlink);color:var(--hlink);border-radius:3px;padding:0 4px;margin-left:4px;line-height:1.5}
@@ -52,7 +52,7 @@ button{cursor:pointer}
 .linking .linkbar{display:flex}
 .linkbar button{margin-left:auto;background:#fff;color:var(--omr);border:0;border-radius:3px;padding:4px 10px;font-weight:700;min-height:32px}
 
-.stem{font-family:'Nanum Myeongjo',serif;font-size:17px;line-height:1.85;padding-left:1.6em;text-indent:-1.6em;margin:0 0 18px}
+.stem{font-family:'Nanum Myeongjo',serif;font-size:17px;line-height:1.85;padding:14px 0 12px 1.6em;text-indent:-1.6em;margin:-14px 0 18px;position:sticky;top:-28px;z-index:3;background:var(--paper);border-bottom:1px solid var(--line)}
 .stem .no{font-family:'Gothic A1';font-weight:800;font-size:19px}
 .how{font-size:14px;color:var(--sub);margin:-6px 0 16px;padding:8px 12px;background:var(--soft);border-radius:4px}
 .item{display:none}.item.on{display:block}
@@ -142,6 +142,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
  .mswitch button.on{background:var(--strong);color:var(--paper)}
  .pane{display:none;border:0;overflow:visible;padding-top:20px}.pane.show{display:block}
  .linkbar{top:var(--sw,116px);margin:0 -4px 12px}
+ .stem{top:var(--sw,116px)}
 }
 @media(max-width:600px){
  .top h1{font-size:19px}.top .k{display:none}
@@ -186,14 +187,14 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     </div>
     <!-- 3번 -->
     <div class="item" data-i="2">
-      <p class="stem"><span class="no">3.</span> 〈보기〉의 ㉠～㉣ 중 근거에 비해 지나치게 단정적인 표현이 쓰인 문장을 두 개 찾아, 윗글의 관점에서 적절하도록 고쳐 쓰시오. (단, 고친 문장에 그렇게 고친 이유가 드러나도록 할 것.) [4점]</p>
+      <p class="stem"><span class="no">3.</span> 〈보기〉의 ㉠<span class="g">～</span>㉣ 중 근거에 비해 지나치게 단정적인 표현이 쓰인 문장을 두 개 찾아, 윗글의 관점에서 적절하도록 고쳐 쓰시오. (단, 고친 문장에 그렇게 고친 이유가 드러나도록 할 것.) [4점]</p>
       <p class="how">고칠 문장을 누르면 그 자리에서 수정할 수 있습니다. 두 문장까지 고를 수 있습니다.</p>
       <div class="bogi"><span class="lab">〈보 기〉</span><p class="ttl">A시 교통안전과 보도 자료</p><div class="txt" id="bogi3"></div></div>
       <p class="count" id="count3"></p>
     </div>
     <!-- 4번 -->
     <div class="item" data-i="3">
-      <p class="stem"><span class="no">4.</span> 다음은 한 학생이 생성형 AI에게 윗글의 요약을 요청하여 얻은 결과이다. (가)～(마) 중 윗글의 내용에 비추어 적절하지 않은 것을 모두 찾아 표시하고, 각각을 윗글에 맞게 고쳐 쓴 뒤, 그 근거가 되는 문단을 지문에서 골라 연결하시오. [6점]</p>
+      <p class="stem"><span class="no">4.</span> 다음은 한 학생이 생성형 AI에게 윗글의 요약을 요청하여 얻은 결과이다. (가)<span class="g">～</span>(마) 중 윗글의 내용에 비추어 적절하지 않은 것을 모두 찾아 표시하고, 각각을 윗글에 맞게 고쳐 쓴 뒤, 그 근거가 되는 문단을 지문에서 골라 연결하시오. [6점]</p>
       <p class="how">상자를 누르면 오류로 표시됩니다. 적절하지 않은 진술의 개수는 알려 주지 않습니다. 맞는 진술을 오류로 표시하면 감점됩니다.</p>
       <div class="chat"><div class="hd">생성형 AI 대화 화면</div><div class="q"><span>윗글을 다섯 문장으로 요약해 줘.</span></div><div class="a" id="sum"></div></div>
     </div>
