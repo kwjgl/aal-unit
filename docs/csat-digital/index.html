@@ -86,7 +86,11 @@ button{cursor:pointer}
 /* 2번 */
 .bogi{position:relative;border:1px solid var(--strong);padding:24px 18px 14px;margin:8px 0 18px}
 .bogi .lab{position:absolute;top:-.8em;left:50%;transform:translateX(-50%);background:var(--paper);padding:0 8px;font-family:'Nanum Myeongjo',serif;letter-spacing:.25em;white-space:nowrap}
-.bogi .ttl{text-align:center;font-weight:700;font-size:15px;margin:0 0 6px}
+.news .mast{text-align:center;font-family:'Nanum Myeongjo',serif;font-weight:800;font-size:26px;letter-spacing:.35em;padding:0 0 4px .35em;border-bottom:4px double var(--strong);line-height:1.2}
+.news .dl{display:flex;justify-content:space-between;font-family:'Gothic A1',sans-serif;font-size:12px;color:var(--sub);border-bottom:1px solid var(--strong);padding:4px 2px;margin:0 0 12px}
+.news .nhl{font-family:'Gothic A1',sans-serif;font-weight:800;font-size:20px;letter-spacing:-.02em;line-height:1.35;margin:0 0 4px}
+.news .nsh{font-family:'Gothic A1',sans-serif;font-size:14px;color:var(--sub);border-left:3px solid var(--strong);padding-left:8px;margin:0 0 12px;line-height:1.4}
+.news .by{text-align:right;font-family:'Gothic A1',sans-serif;font-size:12px;color:var(--sub);margin:6px 0 0}
 .bogi .txt{font-family:'Nanum Myeongjo',serif;font-size:16px;line-height:1.95;text-align:justify;text-indent:1em;margin:0}
 .u{text-decoration:underline;text-underline-offset:4px}
 .opt{display:flex;gap:10px;width:100%;text-align:left;border:1px solid transparent;background:none;padding:10px 10px;border-radius:5px;font-family:'Nanum Myeongjo',serif;font-size:16px;line-height:1.7;min-height:44px}
@@ -105,11 +109,17 @@ button{cursor:pointer}
 .count{font-size:14px;color:var(--sub)}
 
 /* 4번 */
-.chat{border:1.5px solid var(--strong);border-radius:10px;overflow:hidden;margin:6px 0 10px}
-.chat .hd{background:var(--soft);border-bottom:1px solid var(--line);padding:8px 14px;font-size:13px;font-weight:700}
-.chat .q{display:flex;justify-content:flex-end;padding:12px 14px 4px}
-.chat .q span{background:var(--soft);border-radius:14px 14px 2px 14px;padding:6px 12px;font-size:15px}
-.chat .a{padding:6px 14px 14px}
+.chat{border:1.5px solid var(--strong);border-radius:14px;overflow:hidden;margin:6px 0 10px;background:var(--paper)}
+.chat .hd{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:9px 14px;font-family:'Gothic A1',sans-serif;font-size:14px;font-weight:700}
+.chat .hd .dots{margin-left:auto;font-weight:400;font-size:10px;color:var(--sub);letter-spacing:.15em}
+.chat .av{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--strong);color:var(--paper);font-family:'Gothic A1',sans-serif;font-weight:800;font-size:11px;flex:none}
+.chat .q{display:flex;justify-content:flex-end;padding:14px 14px 4px}
+.chat .q span{background:var(--soft);border:1px solid var(--line);border-radius:16px 16px 4px 16px;padding:7px 14px;font-size:15px}
+.chat .a{display:flex;gap:10px;padding:10px 14px 14px}
+.chat .a .body{flex:1;min-width:0}
+.chat .a .who{font-family:'Gothic A1',sans-serif;font-weight:700;font-size:13px;margin:4px 0 0}
+.chat .inp{display:flex;align-items:center;margin:0 14px 14px;border:1px solid var(--line);border-radius:22px;padding:7px 7px 7px 16px;font-family:'Gothic A1',sans-serif;font-size:13px;color:var(--sub);user-select:none}
+.chat .inp .snd{margin-left:auto;width:26px;height:26px;border-radius:50%;background:var(--line);color:var(--paper);display:inline-flex;align-items:center;justify-content:center;font-size:13px}
 .box{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--paper);border-radius:6px;padding:10px 12px;margin:8px 0 0;font-family:'Nanum Myeongjo',serif;font-size:16px;line-height:1.7;min-height:44px}
 .box.flag{border-color:var(--omr);box-shadow:inset 4px 0 0 var(--omr)}
 .box .st{float:right;font-family:'Gothic A1';font-size:12px;font-weight:700;color:var(--sub);margin-left:8px}
@@ -183,21 +193,21 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     <!-- 2번 -->
     <div class="item" data-i="1">
       <p class="stem"><span class="no">2.</span> 윗글을 바탕으로 〈보기〉를 평가한 내용으로 가장 적절한 것은? [3점]</p>
-      <div class="bogi"><span class="lab">〈보 기〉</span><p class="ttl">A시 교통안전과 보도 자료</p><p class="txt" id="bogi2"></p></div>
+      <div class="bogi"><span class="lab">〈보 기〉</span><div class="news"><div class="mast">A시일보</div><div class="dl"><span>20XX년 ○월 ○일 ○요일</span><span>사회</span></div><p class="nhl">교차로 과속 카메라, 사고 35% 줄였다</p><p class="nsh">사고 잦던 20곳에 설치…내년 시 전역 확대</p><p class="txt" id="bogi2"></p><p class="by">○○○ 기자</p></div></div>
       <div id="opts"></div>
     </div>
     <!-- 3번 -->
     <div class="item" data-i="2">
       <p class="stem"><span class="no">3.</span> 〈보기〉의 ㉠<span class="g">～</span>㉣ 중 근거에 비해 지나치게 단정적인 표현이 쓰인 문장을 두 개 찾아, 윗글의 관점에서 적절하도록 고쳐 쓰시오. (단, 고친 문장에 그렇게 고친 이유가 드러나도록 할 것.) [4점]</p>
       <p class="how">고칠 문장을 누르면 그 자리에서 수정할 수 있습니다. 두 문장까지 고를 수 있습니다.</p>
-      <div class="bogi"><span class="lab">〈보 기〉</span><p class="ttl">A시 교통안전과 보도 자료</p><div class="txt" id="bogi3"></div></div>
+      <div class="bogi"><span class="lab">〈보 기〉</span><div class="news"><div class="mast">A시일보</div><div class="dl"><span>20XX년 ○월 ○일 ○요일</span><span>사회</span></div><p class="nhl">교차로 과속 카메라, 사고 35% 줄였다</p><p class="nsh">사고 잦던 20곳에 설치…내년 시 전역 확대</p><div class="txt" id="bogi3"></div><p class="by">○○○ 기자</p></div></div>
       <p class="count" id="count3"></p>
     </div>
     <!-- 4번 -->
     <div class="item" data-i="3">
       <p class="stem"><span class="no">4.</span> 다음은 한 학생이 생성형 AI에게 윗글의 요약을 요청하여 얻은 결과이다. (가)<span class="g">～</span>(마) 중 윗글의 내용에 비추어 적절하지 않은 것을 모두 찾아 표시하고, 각각을 윗글에 맞게 고쳐 쓴 뒤, 그 근거가 되는 문단을 지문에서 골라 연결하시오. [6점]</p>
       <p class="how">상자를 누르면 오류로 표시됩니다. 적절하지 않은 진술의 개수는 알려 주지 않습니다. 맞는 진술을 오류로 표시하면 감점됩니다.</p>
-      <div class="chat"><div class="hd">생성형 AI 대화 화면</div><div class="q"><span>윗글을 다섯 문장으로 요약해 줘.</span></div><div class="a" id="sum"></div></div>
+      <div class="chat"><div class="hd"><span class="av" aria-hidden="true">AI</span>AI 도우미<span class="dots" aria-hidden="true">● ● ●</span></div><div class="q"><span>윗글을 다섯 문장으로 요약해 줘.</span></div><div class="a"><span class="av" aria-hidden="true">AI</span><div class="body"><p class="who">AI 도우미</p><div id="sum"></div></div></div><div class="inp" aria-hidden="true">메시지를 입력하세요<span class="snd">↑</span></div></div>
     </div>
   </section>
 </main>
